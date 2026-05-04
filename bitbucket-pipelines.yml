@@ -12,12 +12,16 @@ pipelines:
             - keycloak
           script:
             - chmod +x gradlew
+            # Wait for services to fully initialize.
+            # Keycloak and Postgres can take 20-30s to be ready for connections.
+            - sleep 30
             - ./gradlew test
 
 definitions:
   services:
     postgres:
       image: postgres:16
+      command: ["postgres", "-p", "5433"]
       environment:
         POSTGRES_DB: postgres
         POSTGRES_USER: postgres
@@ -25,12 +29,13 @@ definitions:
 
     keycloak:
       image: quay.io/keycloak/keycloak:24.0
-      command: start-dev --hostname-strict=false
+      command: ["start-dev", "--http-port", "8091", "--hostname-strict=false"]
       environment:
         KEYCLOAK_ADMIN: admin
         KEYCLOAK_ADMIN_PASSWORD: 123
         KC_DB: postgres
         KC_DB_URL_HOST: localhost
+        KC_DB_URL_PORT: 5433
         KC_DB_URL_DATABASE: postgres
         KC_DB_USERNAME: postgres
         KC_DB_PASSWORD: 123
