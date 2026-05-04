@@ -14,7 +14,32 @@ pipelines:
             - chmod +x gradlew
             - export SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/postgres
             - export SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI=http://localhost:8080/realms/EA
+            - export KEYCLOAK_CLIENT_ID=ea-client
             - sleep 30
+            - |
+              ADMIN_TOKEN=$(curl -s -X POST http://localhost:8080/realms/master/protocol/openid-connect/token \
+                -H "Content-Type: application/x-www-form-urlencoded" \
+                -d "username=admin" -d "password=123" -d "grant_type=password" -d "client_id=admin-cli" | sed 's/.*"access_token":"\([^"]*\)".*/\1/')
+              
+              curl -X POST http://localhost:8080/admin/realms \
+                -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
+                -d '{"realm": "EA", "enabled": true}'
+              
+              curl -X POST http://localhost:8080/admin/realms/EA/clients \
+                -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
+                -d '{"clientId": "'"$KEYCLOAK_CLIENT_ID"'", "enabled": true, "publicClient": true, "directAccessGrantsEnabled": true}'
+              
+              for role in SUPERADMIN OFFICER; do
+                curl -X POST http://localhost:8080/admin/realms/EA/clients/$(curl -s -H "Authorization: Bearer $ADMIN_TOKEN" http://localhost:8080/admin/realms/EA/clients?clientId=$KEYCLOAK_CLIENT_ID | sed 's/.*"id":"\([^"]*\)".*/\1/')/roles \
+                  -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
+                  -d '{"name": "'"$role"'"}'
+              done
+              
+              for user in admin officer1; do
+                curl -X POST http://localhost:8080/admin/realms/EA/users \
+                  -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
+                  -d '{"username": "'"$user"'", "enabled": true, "credentials": [{"type": "password", "value": "123", "temporary": false}]}'
+              done
             - ./gradlew test
 
 definitions:
