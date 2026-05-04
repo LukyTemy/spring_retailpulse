@@ -12,50 +12,69 @@ pipelines:
             - keycloak
           script:
             - chmod +x gradlew
+            # Force standard ports for CI
             - export SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/postgres
             - export SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI=http://localhost:8080/realms/EA
+            # IMPORTANT: Override the URL your AuthHelper uses to talk to Keycloak
+            - export KEYCLOAK_AUTH_SERVER_URL=http://localhost:8080
             - export KEYCLOAK_CLIENT_ID=ea-client
 
-            # Wait for Keycloak to be healthy
-            - echo "Waiting for Keycloak..."
+            - echo "Waiting for Keycloak to initialize..."
             - |
-              until curl -s http://localhost:8080/health/live; do
-                echo "Keycloak is still starting..."
+              max_attempts=30
+              count=0
+              until $(curl -sSf http://localhost:8080/health/live > /dev/null 2>&1); do
+                if [ $count -eq $max_attempts ]; then
+                  echo "Keycloak failed to start in time."
+                  exit 1
+                fi
+                echo "Keycloak is still starting ($count/$max_attempts)..."
                 sleep 5
+                count=$((count + 1))
               done
 
-            # Provision Keycloak
+            - echo "Keycloak is UP. Provisioning Realm..."
             - |
+              # Get Admin Token
               ADMIN_TOKEN=$(curl -s -X POST http://localhost:8080/realms/master/protocol/openid-connect/token \
                 -H "Content-Type: application/x-www-form-urlencoded" \
-                -d "username=admin" -d "password=123" -d "grant_type=password" -d "client_id=admin-cli" | grep -oP '(?<="access_token":")[^"]*')
+                -d "username=admin" -d "password=123" -d "grant_type=password" -d "client_id=admin-cli" | sed 's/.*"access_token":"\([^"]*\)".*/\1/')
               
-              if [ -z "$ADMIN_TOKEN" ]; then echo "Failed to get admin token"; exit 1; fi
-
-              echo "Creating EA Realm..."
+              # Create Realm
               curl -s -X POST http://localhost:8080/admin/realms \
                 -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
                 -d '{"realm": "EA", "enabled": true}'
               
-              echo "Creating Client..."
+              # Create Client (Must match your PrincipalFactory client-id)
               curl -s -X POST http://localhost:8080/admin/realms/EA/clients \
                 -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
                 -d '{"clientId": "'"$KEYCLOAK_CLIENT_ID"'", "enabled": true, "publicClient": true, "directAccessGrantsEnabled": true}'
               
-              CLIENT_INTERNAL_ID=$(curl -s -H "Authorization: Bearer $ADMIN_TOKEN" http://localhost:8080/admin/realms/EA/clients?clientId=$KEYCLOAK_CLIENT_ID | grep -oP '(?<="id":")[^"]*')
+              CLIENT_ID=$(curl -s -H "Authorization: Bearer $ADMIN_TOKEN" http://localhost:8080/admin/realms/EA/clients?clientId=$KEYCLOAK_CLIENT_ID | sed 's/.*"id":"\([^"]*\)".*/\1/')
               
-              echo "Creating Roles..."
+              # Create Roles for the client
               for role in SUPERADMIN OFFICER; do
-                curl -s -X POST http://localhost:8080/admin/realms/EA/clients/$CLIENT_INTERNAL_ID/roles \
+                curl -s -X POST http://localhost:8080/admin/realms/EA/clients/$CLIENT_ID/roles \
                   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
                   -d '{"name": "'"$role"'"}'
               done
               
-              echo "Creating Users..."
+              # Create Users and Assign Roles
               for user in admin officer1; do
+                # Create user
                 curl -s -X POST http://localhost:8080/admin/realms/EA/users \
                   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
                   -d '{"username": "'"$user"'", "enabled": true, "credentials": [{"type": "password", "value": "123", "temporary": false}]}'
+              
+                USER_ID=$(curl -s -H "Authorization: Bearer $ADMIN_TOKEN" http://localhost:8080/admin/realms/EA/users?username=$user | sed 's/.*"id":"\([^"]*\)".*/\1/')
+              
+                # Mapping SUPERADMIN to admin, OFFICER to officer1
+                ROLE_NAME=$([ "$user" = "admin" ] && echo "SUPERADMIN" || echo "OFFICER")
+                ROLE_ID=$(curl -s -H "Authorization: Bearer $ADMIN_TOKEN" http://localhost:8080/admin/realms/EA/clients/$CLIENT_ID/roles/$ROLE_NAME | sed 's/.*"id":"\([^"]*\)".*/\1/')
+              
+                curl -s -X POST http://localhost:8080/admin/realms/EA/users/$USER_ID/role-mappings/clients/$CLIENT_ID \
+                  -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
+                  -d '[{"id": "'"$ROLE_ID"'", "name": "'"$ROLE_NAME"'"}]'
               done
             - ./gradlew test
 
@@ -70,7 +89,7 @@ definitions:
 
     keycloak:
       image: quay.io/keycloak/keycloak:24.0
-      command: start-dev --hostname-strict=false --health-enabled=true
+      command: ["start-dev"]
       environment:
         KEYCLOAK_ADMIN: admin
         KEYCLOAK_ADMIN_PASSWORD: 123
@@ -79,3 +98,6 @@ definitions:
         KC_DB_URL_DATABASE: postgres
         KC_DB_USERNAME: postgres
         KC_DB_PASSWORD: 123
+        KC_HOSTNAME_STRICT: "false"
+        KC_HEALTH_ENABLED: "true"
+        KC_HTTP_ENABLED: "true"
