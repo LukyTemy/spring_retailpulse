@@ -72,13 +72,9 @@ pipelines:
               for user in admin officer1; do
                 curl -s -X POST http://localhost:8080/admin/realms/EA/users \
                   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
-                  -d '{"username": "'"$user"'", "enabled": true, "emailVerified": true, "requiredActions": []}'
+                  -d '{"username": "'"$user"'", "email": "'"$user"'@test.com", "firstName": "Test", "lastName": "User", "enabled": true, "emailVerified": true, "requiredActions": [], "credentials": [{"type": "password", "value": "123", "temporary": false}]}'
               
                 USER_ID=$(curl -s -H "Authorization: Bearer $ADMIN_TOKEN" http://localhost:8080/admin/realms/EA/users?username=$user | sed 's/.*"id":"\([^"]*\)".*/\1/')
-              
-                curl -s -X PUT http://localhost:8080/admin/realms/EA/users/$USER_ID/reset-password \
-                  -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
-                  -d '{"type": "password", "value": "123", "temporary": false}'
               
                 ROLE_NAME=$([ "$user" = "admin" ] && echo "SUPERADMIN" || echo "OFFICER")
                 ROLE_ID=$(curl -s -H "Authorization: Bearer $ADMIN_TOKEN" http://localhost:8080/admin/realms/EA/clients/$CLIENT_ID/roles/$ROLE_NAME | sed 's/.*"id":"\([^"]*\)".*/\1/')
