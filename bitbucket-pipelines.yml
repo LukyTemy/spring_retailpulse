@@ -63,7 +63,7 @@ pipelines:
               
               CLIENT_ID=$(curl -s -H "Authorization: Bearer $ADMIN_TOKEN" http://localhost:8080/admin/realms/EA/clients?clientId=$KEYCLOAK_CLIENT_ID | sed 's/.*"id":"\([^"]*\)".*/\1/')
               
-              for role in SUPERADMIN OFFICER; do
+              for role in ROLE_SUPERADMIN ROLE_OFFICER; do
                 curl -s -X POST http://localhost:8080/admin/realms/EA/clients/$CLIENT_ID/roles \
                   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
                   -d '{"name": "'"$role"'"}'
@@ -76,7 +76,7 @@ pipelines:
               
                 USER_ID=$(curl -s -H "Authorization: Bearer $ADMIN_TOKEN" http://localhost:8080/admin/realms/EA/users?username=$user | sed 's/.*"id":"\([^"]*\)".*/\1/')
               
-                ROLE_NAME=$([ "$user" = "admin" ] && echo "SUPERADMIN" || echo "OFFICER")
+                ROLE_NAME=$([ "$user" = "admin" ] && echo "ROLE_SUPERADMIN" || echo "ROLE_OFFICER")
                 ROLE_ID=$(curl -s -H "Authorization: Bearer $ADMIN_TOKEN" http://localhost:8080/admin/realms/EA/clients/$CLIENT_ID/roles/$ROLE_NAME | sed 's/.*"id":"\([^"]*\)".*/\1/')
               
                 curl -s -X POST http://localhost:8080/admin/realms/EA/users/$USER_ID/role-mappings/clients/$CLIENT_ID \
