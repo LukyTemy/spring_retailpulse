@@ -1,4 +1,7 @@
 package cz.mendelu.ea.domain.order;
 
-public class OrderRepository {
+import cz.mendelu.ea.domain.customer.Customer;
+import org.springframework.data.repository.CrudRepository;
+
+public interface OrderRepository extends CrudRepository<Order, String> {
 }

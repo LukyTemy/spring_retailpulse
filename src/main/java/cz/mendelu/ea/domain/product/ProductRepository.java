@@ -1,4 +1,7 @@
 package cz.mendelu.ea.domain.product;
 
-public class ProductRepository {
+import cz.mendelu.ea.domain.customer.Customer;
+import org.springframework.data.repository.CrudRepository;
+
+public interface ProductRepository extends CrudRepository<Product, String> {
 }
