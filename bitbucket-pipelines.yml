@@ -21,11 +21,11 @@ pipelines:
 
             - echo "Waiting for Keycloak to initialize..."
             - |
-              max_attempts=30
+              max_attempts=60
               count=0
               until $(curl -sSf http://localhost:8080/health/ready > /dev/null 2>&1); do
                 if [ $count -eq $max_attempts ]; then
-                  echo "Keycloak failed to start in time."
+                  echo "Keycloak failed to start in time. Printing Keycloak hints and exiting."
                   exit 1
                 fi
                 echo "Keycloak is still starting ($count/$max_attempts)..."
@@ -35,10 +35,18 @@ pipelines:
 
             - echo "Keycloak is UP. Provisioning Realm..."
             - |
-              # Get Admin Token
-              ADMIN_TOKEN=$(curl -s -X POST http://localhost:8080/realms/master/protocol/openid-connect/token \
-                -H "Content-Type: application/x-www-form-urlencoded" \
-                -d "username=admin" -d "password=123" -d "grant_type=password" -d "client_id=admin-cli" | sed 's/.*"access_token":"\([^"]*\)".*/\1/')
+              # Get Admin Token (retry a few times in case Keycloak is still finishing startup)
+              ADMIN_TOKEN=""
+              for i in $(seq 1 10); do
+                ADMIN_TOKEN=$(curl -s -X POST http://localhost:8080/realms/master/protocol/openid-connect/token \
+                  -H "Content-Type: application/x-www-form-urlencoded" \
+                  -d "username=admin" -d "password=123" -d "grant_type=password" -d "client_id=admin-cli" | sed 's/.*"access_token":"\([^\"]*\)".*/\1/')
+                if [ -n "$ADMIN_TOKEN" ]; then
+                  break
+                fi
+                echo "Waiting for admin token... ($i/10)"
+                sleep 3
+              done
               
               # Create Realm
               curl -s -X POST http://localhost:8080/admin/realms \
@@ -89,7 +97,7 @@ definitions:
 
     keycloak:
       image: quay.io/keycloak/keycloak:24.0
-      command: ["start-dev"]
+      command: ["kc.sh", "start-dev"]
       environment:
         KEYCLOAK_ADMIN: admin
         KEYCLOAK_ADMIN_PASSWORD: 123
