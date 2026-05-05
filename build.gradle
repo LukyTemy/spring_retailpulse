@@ -78,6 +78,10 @@ dependencies {
 	//OpenCSV for importing data
 	implementation 'com.opencsv:opencsv:5.9'
 
+	//MapStruct
+	implementation 'org.mapstruct:mapstruct:1.5.5.Final'
+	annotationProcessor 'org.mapstruct:mapstruct-processor:1.5.5.Final'
+
 }
 
 tasks.named('test') {
