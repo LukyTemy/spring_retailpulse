@@ -10,25 +10,23 @@ pipelines:
           services:
             - postgres
           script:
-            - curl -L -s -O https://github.com/keycloak/keycloak/releases/download/24.0.5/keycloak-24.0.5.tar.gz
-            - tar -xzf keycloak-24.0.5.tar.gz
-            - export KEYCLOAK_ADMIN=admin
-            - export KEYCLOAK_ADMIN_PASSWORD=123
-            - export KC_DB=postgres
-            - export KC_DB_URL_HOST=127.0.0.1
-            - export KC_DB_URL_DATABASE=postgres
-            - export KC_DB_USERNAME=postgres
-            - export KC_DB_PASSWORD=123
-            - export KC_HOSTNAME_STRICT=false
-            - export KC_HEALTH_ENABLED=true
-            - export KC_HTTP_ENABLED=true
-            - ./keycloak-24.0.5/bin/kc.sh start-dev &
-            - chmod +x gradlew
-            - export SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/postgres
-            - export SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI=http://localhost:8080/realms/EA
-            - export KEYCLOAK_AUTH_SERVER_URL=http://localhost:8080
-            - export KEYCLOAK_CLIENT_ID=ea-client
             - |
+              echo "Setup and Start Keycloak..."
+              curl -L -s -O https://github.com/keycloak/keycloak/releases/download/24.0.5/keycloak-24.0.5.tar.gz
+              tar -xzf keycloak-24.0.5.tar.gz
+              export KEYCLOAK_ADMIN=admin
+              export KEYCLOAK_ADMIN_PASSWORD=123
+              export KC_DB=postgres
+              export KC_DB_URL_HOST=127.0.0.1
+              export KC_DB_URL_DATABASE=postgres
+              export KC_DB_USERNAME=postgres
+              export KC_DB_PASSWORD=123
+              export KC_HOSTNAME_STRICT=false
+              export KC_HEALTH_ENABLED=true
+              export KC_HTTP_ENABLED=true
+              ./keycloak-24.0.5/bin/kc.sh start-dev &
+            - |
+              echo "Provisioning Realm Data..."
               max_attempts=60
               count=0
               until $(curl -sSf http://localhost:8080/health/ready > /dev/null 2>&1); do
@@ -41,7 +39,7 @@ pipelines:
                 sleep 5
                 count=$((count + 1))
               done
-            - |
+              
               ADMIN_TOKEN=""
               for i in $(seq 1 10); do
                 ADMIN_TOKEN=$(curl -s -X POST http://localhost:8080/realms/master/protocol/openid-connect/token \
@@ -59,9 +57,9 @@ pipelines:
               
               curl -s -X POST http://localhost:8080/admin/realms/EA/clients \
                 -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
-                -d '{"clientId": "'"$KEYCLOAK_CLIENT_ID"'", "enabled": true, "publicClient": true, "directAccessGrantsEnabled": true}'
+                -d '{"clientId": "ea-client", "enabled": true, "publicClient": true, "directAccessGrantsEnabled": true}'
               
-              CLIENT_ID=$(curl -s -H "Authorization: Bearer $ADMIN_TOKEN" http://localhost:8080/admin/realms/EA/clients?clientId=$KEYCLOAK_CLIENT_ID | sed 's/.*"id":"\([^"]*\)".*/\1/')
+              CLIENT_ID=$(curl -s -H "Authorization: Bearer $ADMIN_TOKEN" http://localhost:8080/admin/realms/EA/clients?clientId=ea-client | sed 's/.*"id":"\([^"]*\)".*/\1/')
               
               for role in ROLE_SUPERADMIN ROLE_OFFICER; do
                 curl -s -X POST http://localhost:8080/admin/realms/EA/clients/$CLIENT_ID/roles \
@@ -83,7 +81,14 @@ pipelines:
                   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
                   -d '[{"id": "'"$ROLE_ID"'", "name": "'"$ROLE_NAME"'"}]'
               done
-            - ./gradlew test
+            - |
+              echo "Executing Tests..."
+              export SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/postgres
+              export SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI=http://localhost:8080/realms/EA
+              export KEYCLOAK_AUTH_SERVER_URL=http://localhost:8080
+              export KEYCLOAK_CLIENT_ID=ea-client
+              chmod +x gradlew
+              ./gradlew test
 
 definitions:
   services:
