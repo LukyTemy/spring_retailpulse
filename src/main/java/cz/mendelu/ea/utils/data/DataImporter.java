@@ -14,12 +14,14 @@ import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.annotation.Profile;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.ResourceLoader;
 import org.springframework.stereotype.Service;
 
 @Service
 @Slf4j
+@Profile("!test")
 public class DataImporter {
 
   private final CustomerRepository customerRepository;
