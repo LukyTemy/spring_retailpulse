@@ -1,22 +1,24 @@
 package cz.mendelu.ea.utils.response;
 
-import java.util.function.Function;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
+
+import java.util.function.Function;
 
 @Getter
 @AllArgsConstructor
 public class ObjectResponse<T> {
 
-  T content;
+    T content;
 
-  // factory method
-  public static <I, T> ObjectResponse<T> of(I obj, Function<I, T> mapper) {
-    int version = 1; // example of meta information
-    return new ObjectResponse<>(mapper.apply(obj), version);
-  }
+    // factory method
+    static public <I, T> ObjectResponse<T> of(I obj, Function<I, T> mapper) {
+        int version = 1; // example of meta information
+        return new ObjectResponse<>(mapper.apply(obj), version);
+    }
 
-  // Here is place for meta information about content:
+    // Here is place for meta information about content:
 
-  int version; // example of meta information
+    int version; // example of meta information
+
 }

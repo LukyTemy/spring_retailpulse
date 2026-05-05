@@ -11,15 +11,16 @@ import org.springframework.web.bind.annotation.RestController;
 @Validated
 public class StatisticsController {
 
-  private final StatisticsService statisticsService;
+    private final StatisticsService statisticsService;
 
-  public StatisticsController(StatisticsService statisticsService) {
-    this.statisticsService = statisticsService;
-  }
+    public StatisticsController(StatisticsService statisticsService) {
+        this.statisticsService = statisticsService;
+    }
 
-  @GetMapping(value = "", produces = "application/json")
-  public ObjectResponse<Statistics> getStatistics() {
-    var statistics = statisticsService.getStatistics();
-    return new ObjectResponse<>(statistics, 1);
-  }
+    @GetMapping(value = "", produces = "application/json")
+    public ObjectResponse<Statistics> getStatistics() {
+        var statistics = statisticsService.getStatistics();
+        return new ObjectResponse<>(statistics, 1);
+    }
+
 }

@@ -3,40 +3,45 @@ package cz.mendelu.ea.config;
 import io.github.bucket4j.Bandwidth;
 import io.github.bucket4j.Bucket;
 import io.github.bucket4j.Refill;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.stereotype.Service;
+
 import java.time.Duration;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.stereotype.Service;
 
 @Service
 public class RateLimitingService {
 
-  private PrincipalFactory principalFactory;
+    private PrincipalFactory principalFactory;
 
-  private final Bucket freeBucket = createBucket(PricingPlan.FREE);
-  private final Map<String, Bucket> userBuckets = new ConcurrentHashMap<>();
+    private final Bucket freeBucket = createBucket(PricingPlan.FREE);
+    private final Map<String, Bucket> userBuckets = new ConcurrentHashMap<>();
 
-  public RateLimitingService(PrincipalFactory principalFactory) {
-    this.principalFactory = principalFactory;
-  }
-
-  public Bucket resolveBucket(Jwt jwt) {
-    if (jwt == null) {
-      return freeBucket;
+    public RateLimitingService(PrincipalFactory principalFactory) {
+        this.principalFactory = principalFactory;
     }
 
-    Principal principal = principalFactory.of(jwt);
+    public Bucket resolveBucket(Jwt jwt) {
+        if (jwt == null) {
+            return freeBucket;
+        }
 
-    return userBuckets.computeIfAbsent(
-        principal.getUsername(), p -> createBucket(principal.getPricingPlan()));
-  }
+        Principal principal = principalFactory.of(jwt);
 
-  private Bucket createBucket(PricingPlan pricingPlan) {
-    var limit =
-        Bandwidth.classic(
-            pricingPlan.getRateLimit(),
-            Refill.intervally(pricingPlan.getRateLimit(), Duration.ofSeconds(60)));
-    return Bucket.builder().addLimit(limit).build();
-  }
+        return userBuckets.computeIfAbsent(
+                principal.getUsername(),
+                p -> createBucket(principal.getPricingPlan())
+        );
+    }
+
+    private Bucket createBucket(PricingPlan pricingPlan) {
+        var limit = Bandwidth.classic(
+                pricingPlan.getRateLimit(),
+                Refill.intervally(pricingPlan.getRateLimit(), Duration.ofSeconds(60))
+        );
+        return Bucket.builder()
+                .addLimit(limit)
+                .build();
+    }
 }
