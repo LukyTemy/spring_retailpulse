@@ -9,40 +9,44 @@ pipelines:
             - gradle
           services:
             - postgres
-            - keycloak
           script:
+            - curl -L -s -O https://github.com/keycloak/keycloak/releases/download/24.0.5/keycloak-24.0.5.tar.gz
+            - tar -xzf keycloak-24.0.5.tar.gz
+            - export KEYCLOAK_ADMIN=admin
+            - export KEYCLOAK_ADMIN_PASSWORD=123
+            - export KC_DB=postgres
+            - export KC_DB_URL_HOST=127.0.0.1
+            - export KC_DB_URL_DATABASE=postgres
+            - export KC_DB_USERNAME=postgres
+            - export KC_DB_PASSWORD=123
+            - export KC_HOSTNAME_STRICT=false
+            - export KC_HEALTH_ENABLED=true
+            - export KC_HTTP_ENABLED=true
+            - ./keycloak-24.0.5/bin/kc.sh start-dev &
             - chmod +x gradlew
-            # Force standard ports for CI
             - export SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/postgres
             - export SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI=http://localhost:8080/realms/EA
-            # IMPORTANT: Override the URL your AuthHelper uses to talk to Keycloak
             - export KEYCLOAK_AUTH_SERVER_URL=http://localhost:8080
             - export KEYCLOAK_CLIENT_ID=ea-client
-
             - echo "Waiting for Keycloak to initialize..."
             - |
               max_attempts=60
               count=0
               until $(curl -sSf http://localhost:8080/health/ready > /dev/null 2>&1); do
                 if [ $count -eq $max_attempts ]; then
-                  echo "Keycloak failed to start in time. Dumping endpoints for debugging..."
                   echo "--- / ---"
                   curl -sS http://localhost:8080/ || true
                   echo "\n--- /health/ready ---"
                   curl -sS http://localhost:8080/health/ready || true
                   echo "\n--- /health/live ---"
                   curl -sS http://localhost:8080/health/live || true
-                  echo "Exiting due to Keycloak startup timeout."
                   exit 1
                 fi
-                echo "Keycloak is still starting ($count/$max_attempts)..."
                 sleep 5
                 count=$((count + 1))
               done
-
             - echo "Keycloak is UP. Provisioning Realm..."
             - |
-              # Get Admin Token (retry a few times in case Keycloak is still finishing startup)
               ADMIN_TOKEN=""
               for i in $(seq 1 10); do
                 ADMIN_TOKEN=$(curl -s -X POST http://localhost:8080/realms/master/protocol/openid-connect/token \
@@ -51,39 +55,32 @@ pipelines:
                 if [ -n "$ADMIN_TOKEN" ]; then
                   break
                 fi
-                echo "Waiting for admin token... ($i/10)"
                 sleep 3
               done
               
-              # Create Realm
               curl -s -X POST http://localhost:8080/admin/realms \
                 -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
                 -d '{"realm": "EA", "enabled": true}'
               
-              # Create Client (Must match your PrincipalFactory client-id)
               curl -s -X POST http://localhost:8080/admin/realms/EA/clients \
                 -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
                 -d '{"clientId": "'"$KEYCLOAK_CLIENT_ID"'", "enabled": true, "publicClient": true, "directAccessGrantsEnabled": true}'
               
               CLIENT_ID=$(curl -s -H "Authorization: Bearer $ADMIN_TOKEN" http://localhost:8080/admin/realms/EA/clients?clientId=$KEYCLOAK_CLIENT_ID | sed 's/.*"id":"\([^"]*\)".*/\1/')
               
-              # Create Roles for the client
               for role in SUPERADMIN OFFICER; do
                 curl -s -X POST http://localhost:8080/admin/realms/EA/clients/$CLIENT_ID/roles \
                   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
                   -d '{"name": "'"$role"'"}'
               done
               
-              # Create Users and Assign Roles
               for user in admin officer1; do
-                # Create user
                 curl -s -X POST http://localhost:8080/admin/realms/EA/users \
                   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
                   -d '{"username": "'"$user"'", "enabled": true, "credentials": [{"type": "password", "value": "123", "temporary": false}]}'
               
                 USER_ID=$(curl -s -H "Authorization: Bearer $ADMIN_TOKEN" http://localhost:8080/admin/realms/EA/users?username=$user | sed 's/.*"id":"\([^"]*\)".*/\1/')
               
-                # Mapping SUPERADMIN to admin, OFFICER to officer1
                 ROLE_NAME=$([ "$user" = "admin" ] && echo "SUPERADMIN" || echo "OFFICER")
                 ROLE_ID=$(curl -s -H "Authorization: Bearer $ADMIN_TOKEN" http://localhost:8080/admin/realms/EA/clients/$CLIENT_ID/roles/$ROLE_NAME | sed 's/.*"id":"\([^"]*\)".*/\1/')
               
@@ -92,8 +89,6 @@ pipelines:
                   -d '[{"id": "'"$ROLE_ID"'", "name": "'"$ROLE_NAME"'"}]'
               done
             - ./gradlew test
-            - echo "If Keycloak failed to start, check the Keycloak service logs in Bitbucket (Services tab)."
-            - echo "You can also increase timeout or print admin token for debugging."
 
 definitions:
   services:
@@ -103,19 +98,3 @@ definitions:
         POSTGRES_DB: postgres
         POSTGRES_USER: postgres
         POSTGRES_PASSWORD: 123
-
-    keycloak:
-      image: quay.io/keycloak/keycloak:24.0
-      entrypoint: ["/opt/keycloak/bin/kc.sh"]
-      command: ["start-dev", "--verbose"]
-      environment:
-        KEYCLOAK_ADMIN: admin
-        KEYCLOAK_ADMIN_PASSWORD: 123
-        KC_DB: postgres
-        KC_DB_URL_HOST: postgres
-        KC_DB_URL_DATABASE: postgres
-        KC_DB_USERNAME: postgres
-        KC_DB_PASSWORD: 123
-        KC_HOSTNAME_STRICT: "false"
-        KC_HEALTH_ENABLED: "true"
-        KC_HTTP_ENABLED: "true"
