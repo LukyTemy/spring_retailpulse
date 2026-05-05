@@ -23,7 +23,7 @@ pipelines:
             - |
               max_attempts=30
               count=0
-              until $(curl -sSf http://localhost:8080/health/live > /dev/null 2>&1); do
+              until $(curl -sSf http://localhost:8080/health/ready > /dev/null 2>&1); do
                 if [ $count -eq $max_attempts ]; then
                   echo "Keycloak failed to start in time."
                   exit 1
@@ -94,7 +94,7 @@ definitions:
         KEYCLOAK_ADMIN: admin
         KEYCLOAK_ADMIN_PASSWORD: 123
         KC_DB: postgres
-        KC_DB_URL_HOST: localhost
+        KC_DB_URL_HOST: postgres
         KC_DB_URL_DATABASE: postgres
         KC_DB_USERNAME: postgres
         KC_DB_PASSWORD: 123
