@@ -75,6 +75,9 @@ dependencies {
 	testImplementation 'io.rest-assured:spring-mock-mvc'
 	testImplementation 'org.junit.jupiter:junit-jupiter-engine'
 
+	//OpenCSV for importing data
+	implementation 'com.opencsv:opencsv:5.9'
+
 }
 
 tasks.named('test') {
