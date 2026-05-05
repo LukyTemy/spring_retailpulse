@@ -14,6 +14,9 @@ definitions:
         caches:
           - gradle
         script:
+          - apt-get update && apt-get install -y git
+          - git fetch origin $BITBUCKET_BRANCH
+          - git checkout $BITBUCKET_BRANCH
           - chmod +x gradlew
           - ./gradlew spotlessApply
           - apt-get update && apt-get install -y git
@@ -48,6 +51,7 @@ definitions:
             export KC_DB=postgres
             export KC_DB_URL_HOST=127.0.0.1
             export KC_DB_URL_DATABASE=postgres
+            export KC_DB_USERNAME=postgres
             export KC_DB_USERNAME=postgres
             export KC_DB_PASSWORD=123
             export KC_HOSTNAME_STRICT=false

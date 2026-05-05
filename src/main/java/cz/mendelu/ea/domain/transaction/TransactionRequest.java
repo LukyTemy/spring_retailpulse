@@ -12,26 +12,22 @@ import lombok.Data;
 @AllArgsConstructor
 public class TransactionRequest {
 
-    @NotNull
-    @Min(0)
-    double amount;
+  @NotNull
+  @Min(0)
+  double amount;
 
-    @NotNull
-    Long sourceAccountId;
+  @NotNull Long sourceAccountId;
 
-    @NotNull
-    Long targetAccountId;
+  @NotNull Long targetAccountId;
 
-    public void toTransaction(Transaction transaction, AccountService accountService) {
-        transaction.setAmount(amount);
+  public void toTransaction(Transaction transaction, AccountService accountService) {
+    transaction.setAmount(amount);
 
-        Account sourceAccount = accountService
-                .getAccount(sourceAccountId)
-                .orElseThrow(NotFoundException::new);
-        Account targetAccount = accountService
-                .getAccount(targetAccountId)
-                .orElseThrow(NotFoundException::new);
-        transaction.setSourceAccount(sourceAccount);
-        transaction.setTargetAccount(targetAccount);
-    }
+    Account sourceAccount =
+        accountService.getAccount(sourceAccountId).orElseThrow(NotFoundException::new);
+    Account targetAccount =
+        accountService.getAccount(targetAccountId).orElseThrow(NotFoundException::new);
+    transaction.setSourceAccount(sourceAccount);
+    transaction.setTargetAccount(targetAccount);
+  }
 }
