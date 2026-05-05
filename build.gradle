@@ -75,6 +75,13 @@ dependencies {
 	testImplementation 'io.rest-assured:spring-mock-mvc'
 	testImplementation 'org.junit.jupiter:junit-jupiter-engine'
 
+	//OpenCSV for importing data
+	implementation 'com.opencsv:opencsv:5.9'
+
+	//MapStruct
+	implementation 'org.mapstruct:mapstruct:1.5.5.Final'
+	annotationProcessor 'org.mapstruct:mapstruct-processor:1.5.5.Final'
+
 }
 
 tasks.named('test') {

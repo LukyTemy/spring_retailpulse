@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="create-order-table" author="xtemelko">
+        <createTable tableName="ecommerce_order">
+            <column name="order_id" type="VARCHAR(50)">
+                <constraints primaryKey="true" nullable="false" />
+            </column>
+            <column name="customer_id" type="VARCHAR(50)">
+                <constraints foreignKeyName="fk_order_customer" referencedTableName="customer" referencedColumnNames="customer_id"/>
+            </column>
+            <column name="product_id" type="VARCHAR(50)">
+                <constraints foreignKeyName="fk_order_product" referencedTableName="product" referencedColumnNames="product_id"/>
+            </column>
+            <column name="price" type="decimal(10,2)"/>
+            <column name="discount" type="decimal(10,2)"/>
+            <column name="quantity" type="integer"/>
+            <column name="payment_method" type="VARCHAR(50)"/>
+            <column name="order_date" type="date"/>
+            <column name="delivery_time_days" type="integer"/>
+            <column name="returned" type="VARCHAR(10)"/>
+            <column name="total_amount" type="decimal(10,2)"/>
+            <column name="shipping_cost" type="decimal(10,2)"/>
+            <column name="profit_margin" type="decimal(10,2)"/>
+        </createTable>
+    </changeSet>
+</databaseChangeLog>

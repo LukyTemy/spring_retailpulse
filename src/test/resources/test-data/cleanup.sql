@@ -1,6 +1,6 @@
 -- Delete data from all tables to have a fresh test environment ---
 
-TRUNCATE TABLE transaction CASCADE;
-TRUNCATE TABLE account CASCADE;
-TRUNCATE TABLE "user" CASCADE;
-TRUNCATE TABLE user_accounts CASCADE;
+TRUNCATE TABLE customer CASCADE;
+TRUNCATE TABLE product CASCADE;
+TRUNCATE TABLE users CASCADE;
+TRUNCATE TABLE ecommerce_order CASCADE;

@@ -1,44 +1,42 @@
 package cz.mendelu.ea.domain.user;
 
-import cz.mendelu.ea.domain.account.Account;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotEmpty;
-import jakarta.validation.constraints.NotNull;
-import java.util.HashSet;
-import java.util.Set;
-import lombok.*;
-import org.hibernate.validator.constraints.Length;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 @Entity
+@Table(name = "users")
 @Data
-@AllArgsConstructor
 @NoArgsConstructor
-@Table(name = "\"user\"")
 public class User {
 
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
+  @Column(name = "user_id")
   private Long id;
 
-  @NotEmpty String name;
+  @Column(name = "keycloak_id", unique = true)
+  private String keycloakId;
 
   @NotEmpty
-  @Length(min = 3)
-  String username;
+  @Column(unique = true)
+  private String username;
 
-  @NotNull @ManyToMany @EqualsAndHashCode.Exclude Set<Account> accounts = new HashSet<>();
+  @NotEmpty
+  @Column(unique = true)
+  private String email;
 
-  @OneToMany(mappedBy = "owner", cascade = CascadeType.ALL)
-  @EqualsAndHashCode.Exclude
-  Set<Account> ownedAccounts = new HashSet<>();
+  @NotEmpty
+  @Column(name = "password_hash")
+  private String passwordHash;
 
-  public User(String name, String username) {
-    this.name = name;
+  @NotEmpty private String role;
+
+  public User(String username, String email, String passwordHash, String role) {
     this.username = username;
-  }
-
-  public void attachAccount(Account account) {
-    this.accounts.add(account);
-    account.getUsers().add(this);
+    this.email = email;
+    this.passwordHash = passwordHash;
+    this.role = role;
   }
 }

@@ -1,3 +1,4 @@
+/*
 package cz.mendelu.ea.domain.statistics;
 
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -38,3 +39,4 @@ public class StatisticsServiceUnitTest {
         Arguments.of(Arrays.asList(), Arrays.asList()));
   }
 }
+*/

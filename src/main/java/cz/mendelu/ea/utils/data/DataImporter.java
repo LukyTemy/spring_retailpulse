@@ -1,68 +1,117 @@
 package cz.mendelu.ea.utils.data;
 
 import com.opencsv.CSVReader;
-import cz.mendelu.ea.domain.user.User;
-import cz.mendelu.ea.domain.user.UserService;
+import cz.mendelu.ea.domain.customer.Customer;
+import cz.mendelu.ea.domain.customer.CustomerRepository;
+import cz.mendelu.ea.domain.order.Order;
+import cz.mendelu.ea.domain.order.OrderRepository;
+import cz.mendelu.ea.domain.product.Product;
+import cz.mendelu.ea.domain.product.ProductRepository;
+import jakarta.annotation.PostConstruct;
 import jakarta.transaction.Transactional;
-import java.io.FileReader;
-import java.util.ArrayList;
-import java.util.List;
+import java.io.InputStreamReader;
+import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.annotation.Profile;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.ResourceLoader;
 import org.springframework.stereotype.Service;
 
 @Service
 @Slf4j
+@Profile("!test")
 public class DataImporter {
 
-  private final UserService userService;
+  private final CustomerRepository customerRepository;
+  private final ProductRepository productRepository;
+  private final OrderRepository orderRepository;
   private final ResourceLoader resourceLoader;
 
-  public DataImporter(UserService userService, ResourceLoader resourceLoader) {
-    this.userService = userService;
+  public DataImporter(
+      CustomerRepository customerRepository,
+      ProductRepository productRepository,
+      OrderRepository orderRepository,
+      ResourceLoader resourceLoader) {
+    this.customerRepository = customerRepository;
+    this.productRepository = productRepository;
+    this.orderRepository = orderRepository;
     this.resourceLoader = resourceLoader;
   }
 
-  // @PostConstruct
+  @PostConstruct
   @Transactional
-  public void importUsers() {
-    // get data from 'resources' folder
-    Resource resource = resourceLoader.getResource("classpath:data/users.csv");
+  public void importData() {
+    log.info("Starting data import...");
+    Resource resource = resourceLoader.getResource("classpath:data/sales.csv");
 
-    // create Users from data
-    List<User> userList = parseUsers(resource);
-
-    // save to db
-    userService.saveMany(userList);
-  }
-
-  public List<User> parseUsers(Resource resource) {
-    List<User> userList = new ArrayList<>();
-    try {
-      CSVReader reader = new CSVReader(new FileReader(resource.getFile()));
-
-      // skip the header row
+    try (CSVReader reader = new CSVReader(new InputStreamReader(resource.getInputStream()))) {
       reader.skip(1);
 
-      // read row by row
-      String[] nextLine;
-      while ((nextLine = reader.readNext()) != null) {
-        String name = nextLine[0];
-        String username = nextLine[1];
+      Map<String, Customer> customerCache = new HashMap<>();
+      Map<String, Product> productCache = new HashMap<>();
 
-        if (!name.isEmpty() && username.length() > 2) {
-          User newUser = new User();
-          newUser.setName(name);
-          newUser.setUsername(username);
-          userList.add(newUser);
-        }
+      String[] nextLine;
+      int count = 0;
+
+      while ((nextLine = reader.readNext()) != null) {
+        String orderId = nextLine[0];
+        String customerId = nextLine[1];
+        String productId = nextLine[2];
+        String category = nextLine[3];
+        double price = Double.parseDouble(nextLine[4]);
+        double discount = Double.parseDouble(nextLine[5]);
+        int quantity = Integer.parseInt(nextLine[6]);
+        String paymentMethod = nextLine[7];
+        LocalDate orderDate = LocalDate.parse(nextLine[8]);
+        int deliveryDays = Integer.parseInt(nextLine[9]);
+        String region = nextLine[10];
+        String returned = nextLine[11];
+        double totalAmount = Double.parseDouble(nextLine[12]);
+        double shippingCost = Double.parseDouble(nextLine[13]);
+        double profitMargin = Double.parseDouble(nextLine[14]);
+        int customerAge = Integer.parseInt(nextLine[15]);
+        String customerGender = nextLine[16];
+
+        Customer customer =
+            customerCache.computeIfAbsent(
+                customerId,
+                id ->
+                    customerRepository.save(new Customer(id, customerAge, customerGender, region)));
+
+        Product product =
+            productCache.computeIfAbsent(
+                productId,
+                id -> {
+                  Product p = new Product();
+                  p.setProductId(id);
+                  p.setCategory(category);
+                  return productRepository.save(p);
+                });
+
+        Order order = new Order();
+        order.setOrderId(orderId);
+        order.setCustomer(customer);
+        order.setProduct(product);
+        order.setPrice(price);
+        order.setDiscount(discount);
+        order.setQuantity(quantity);
+        order.setPaymentMethod(paymentMethod);
+        order.setOrderDate(orderDate);
+        order.setDeliveryTimeDays(deliveryDays);
+        order.setReturned(returned);
+        order.setTotalAmount(totalAmount);
+        order.setShippingCost(shippingCost);
+        order.setProfitMargin(profitMargin);
+
+        orderRepository.save(order);
+        count++;
       }
-      log.info("Loaded {} users successfully.", userList.size());
+      log.info("Loaded {} orders successfully.", count);
 
     } catch (Exception e) {
       log.error("Error parsing CSV file", e);
     }
-    return userList;
   }
 }
