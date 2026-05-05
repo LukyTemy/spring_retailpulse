@@ -9,7 +9,6 @@ import lombok.NoArgsConstructor;
 @Data
 @NoArgsConstructor
 public class Product {
-    @Id
-    private String productId;
-    private String category;
+  @Id private String productId;
+  private String category;
 }

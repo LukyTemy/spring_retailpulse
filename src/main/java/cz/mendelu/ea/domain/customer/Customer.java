@@ -11,18 +11,15 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class Customer {
 
-    @Id
-    private String customerId;
+  @Id private String customerId;
 
-    @NotNull
-    private Integer age;
+  @NotNull private Integer age;
 
-    @NotNull
-    private String gender;
+  @NotNull private String gender;
 
-    public Customer(String customerId, Integer age, String gender) {
-        this.customerId = customerId;
-        this.age = age;
-        this.gender = gender;
-    }
+  public Customer(String customerId, Integer age, String gender) {
+    this.customerId = customerId;
+    this.age = age;
+    this.gender = gender;
+  }
 }

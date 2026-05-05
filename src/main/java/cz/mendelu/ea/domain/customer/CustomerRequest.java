@@ -10,11 +10,11 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class CustomerRequest {
 
-    @NotNull private Integer age;
-    @NotNull private String gender;
+  @NotNull private Integer age;
+  @NotNull private String gender;
 
-    public void toCustomer(Customer customer) {
-        customer.setAge(age);
-        customer.setGender(gender);
-    }
+  public void toCustomer(Customer customer) {
+    customer.setAge(age);
+    customer.setGender(gender);
+  }
 }
