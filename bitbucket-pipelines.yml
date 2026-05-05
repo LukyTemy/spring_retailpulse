@@ -25,7 +25,14 @@ pipelines:
               count=0
               until $(curl -sSf http://localhost:8080/health/ready > /dev/null 2>&1); do
                 if [ $count -eq $max_attempts ]; then
-                  echo "Keycloak failed to start in time. Printing Keycloak hints and exiting."
+                  echo "Keycloak failed to start in time. Dumping endpoints for debugging..."
+                  echo "--- / ---"
+                  curl -sS http://localhost:8080/ || true
+                  echo "\n--- /health/ready ---"
+                  curl -sS http://localhost:8080/health/ready || true
+                  echo "\n--- /health/live ---"
+                  curl -sS http://localhost:8080/health/live || true
+                  echo "Exiting due to Keycloak startup timeout."
                   exit 1
                 fi
                 echo "Keycloak is still starting ($count/$max_attempts)..."
@@ -85,6 +92,8 @@ pipelines:
                   -d '[{"id": "'"$ROLE_ID"'", "name": "'"$ROLE_NAME"'"}]'
               done
             - ./gradlew test
+            - echo "If Keycloak failed to start, check the Keycloak service logs in Bitbucket (Services tab)."
+            - echo "You can also increase timeout or print admin token for debugging."
 
 definitions:
   services:
@@ -97,7 +106,7 @@ definitions:
 
     keycloak:
       image: quay.io/keycloak/keycloak:24.0
-      command: ["kc.sh", "start-dev"]
+      command: ["/opt/keycloak/bin/kc.sh", "start-dev"]
       environment:
         KEYCLOAK_ADMIN: admin
         KEYCLOAK_ADMIN_PASSWORD: 123
