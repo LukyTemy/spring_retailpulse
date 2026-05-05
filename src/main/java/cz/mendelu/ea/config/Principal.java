@@ -1,23 +1,21 @@
 package cz.mendelu.ea.config;
 
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-
 import java.util.ArrayList;
 import java.util.List;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
 
 @AllArgsConstructor
 @Getter
 public class Principal {
 
-    String username;
+  String username;
 
-    String name;
+  String name;
 
-    String email;
+  String email;
 
-    List<String> roles = new ArrayList<>();
+  List<String> roles = new ArrayList<>();
 
-    PricingPlan pricingPlan;
-
+  PricingPlan pricingPlan;
 }

@@ -12,41 +12,40 @@ import org.springframework.stereotype.Service;
 @Slf4j
 public class Seeder {
 
-    private final AccountService accountService;
-    private final UserService userService;
+  private final AccountService accountService;
+  private final UserService userService;
 
-    public Seeder(AccountService accountService, UserService userService) {
-        this.accountService = accountService;
-        this.userService = userService;
+  public Seeder(AccountService accountService, UserService userService) {
+    this.accountService = accountService;
+    this.userService = userService;
+  }
+
+  private boolean shouldSeedData() {
+    return accountService.getAllAccounts().isEmpty();
+  }
+
+  @PostConstruct
+  public void seedDefaultData() {
+    if (!shouldSeedData()) {
+      log.info("--- Default data already seeded ---");
+      return;
     }
 
-    private boolean shouldSeedData() {
-        return accountService.getAllAccounts().isEmpty();
-    }
+    User user1 = new User("Ivo", "ivo");
+    User user2 = new User("Marie", "mar777");
+    userService.createUser(user1);
+    userService.createUser(user2);
 
-    @PostConstruct
-    public void seedDefaultData() {
-        if (!shouldSeedData()) {
-            log.info("--- Default data already seeded ---");
-            return;
-        }
+    Account account1 = new Account(user1, "My account", 100.0);
+    Account account2 = new Account(user2, "Savings for a car", 200.0);
+    user1.attachAccount(account2);
 
-        User user1 = new User("Ivo", "ivo");
-        User user2 = new User("Marie", "mar777");
-        userService.createUser(user1);
-        userService.createUser(user2);
+    accountService.createAccount(account1);
+    accountService.createAccount(account2);
 
-        Account account1 = new Account(user1, "My account", 100.0);
-        Account account2 = new Account(user2, "Savings for a car", 200.0);
-        user1.attachAccount(account2);
+    userService.updateUser(user1.getId(), user1);
+    userService.updateUser(user2.getId(), user2);
 
-        accountService.createAccount(account1);
-        accountService.createAccount(account2);
-
-        userService.updateUser(user1.getId(), user1);
-        userService.updateUser(user2.getId(), user2);
-
-        log.info("--- Default data seeded ---");
-    }
-
+    log.info("--- Default data seeded ---");
+  }
 }
