@@ -1,0 +1,3 @@
+CREATE DATABASE keycloak;
+ALTER DATABASE keycloak OWNER TO postgres;
+GRANT ALL PRIVILEGES ON DATABASE keycloak TO postgres;

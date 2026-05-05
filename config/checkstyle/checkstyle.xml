@@ -1,0 +1,22 @@
+<module name="Checker">
+    <property name="severity" value="warning"/>
+
+    <module name="TreeWalker">
+        <module name="AvoidStarImport"/>
+        <module name="UnusedImports"/>
+        <module name="JavadocMethod"/>
+        <module name="MethodLength">
+            <property name="max" value="200"/>
+        </module>
+        <module name="LineLength">
+            <property name="max" value="160"/>
+        </module>
+        <module name="ParameterNumber">
+            <property name="max" value="7"/>
+        </module>
+    </module>
+
+    <module name="FileTabCharacter">
+        <property name="eachLine" value="true"/>
+    </module>
+</module>
