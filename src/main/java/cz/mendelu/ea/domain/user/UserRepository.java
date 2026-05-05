@@ -7,28 +7,31 @@ import org.springframework.data.repository.CrudRepository;
 
 public interface UserRepository extends CrudRepository<User, Long> {
 
-    @Override
-    @NonNull
-    @EntityGraph(attributePaths = {"accounts", "ownedAccounts"})//, "accounts.users", "ownedAccounts.users"})
-    Iterable<User> findAll();
+  @Override
+  @NonNull
+  @EntityGraph(
+      attributePaths = {"accounts", "ownedAccounts"}) // , "accounts.users", "ownedAccounts.users"})
+  Iterable<User> findAll();
 
-    Iterable<User> findTop3ByOrderByAccounts_balanceDesc();
+  Iterable<User> findTop3ByOrderByAccounts_balanceDesc();
 
-    Iterable<User> findByName(String name);
+  Iterable<User> findByName(String name);
 
-    int countByNameLikeIgnoreCase(String name);
+  int countByNameLikeIgnoreCase(String name);
 
-    Iterable<User> findByOwnedAccounts_BalanceGreaterThan(double balance);
+  Iterable<User> findByOwnedAccounts_BalanceGreaterThan(double balance);
 
-    @Query("""
+  @Query(
+      """
             SELECT u.id FROM User u
                 JOIN u.accounts a
                 GROUP BY u.id
                 HAVING COUNT(a) = 1
             """)
-    Iterable<Long> findUsersWithOneAccount();
+  Iterable<Long> findUsersWithOneAccount();
 
-    @Query("""
+  @Query(
+      """
             SELECT COALESCE(AVG(subquery.count), 0) FROM (
                 SELECT COUNT(*) as count FROM User u
                     JOIN u.ownedAccounts a
@@ -36,8 +39,5 @@ public interface UserRepository extends CrudRepository<User, Long> {
                     GROUP BY u.id
             ) as subquery
             """)
-    double countAverageNumberOfOutgoingTransactions();
-
-
-
+  double countAverageNumberOfOutgoingTransactions();
 }

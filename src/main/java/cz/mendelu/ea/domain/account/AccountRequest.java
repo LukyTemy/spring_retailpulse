@@ -14,18 +14,13 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class AccountRequest {
 
-    @NotNull
-    private Long ownerId;
+  @NotNull private Long ownerId;
 
-    @NotEmpty
-    private String name;
+  @NotEmpty private String name;
 
-    public void toAccount(Account account, UserService userService) {
-        account.setName(name);
-        User user = userService
-                .getUserById(ownerId)
-                .orElseThrow(NotFoundException::new);
-        account.setOwner(user);
-    }
-
+  public void toAccount(Account account, UserService userService) {
+    account.setName(name);
+    User user = userService.getUserById(ownerId).orElseThrow(NotFoundException::new);
+    account.setOwner(user);
+  }
 }
