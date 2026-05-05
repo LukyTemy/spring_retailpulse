@@ -2,10 +2,7 @@ package cz.mendelu.ea.domain.order;
 
 import cz.mendelu.ea.domain.customer.Customer;
 import cz.mendelu.ea.domain.product.Product;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
@@ -15,8 +12,15 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class Order {
   @Id private String orderId;
-  @ManyToOne private Customer customer;
-  @ManyToOne private Product product;
+
+  @ManyToOne
+  @JoinColumn(name = "customer_id")
+  private Customer customer;
+
+  @ManyToOne
+  @JoinColumn(name = "product_id")
+  private Product product;
+
   private double price;
   private double discount;
   private int quantity;
