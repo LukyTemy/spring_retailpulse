@@ -127,8 +127,3 @@ pipelines:
       - step: *lint-step
       - step: *annotation-step
       - step: *build-test-step
-  branches:
-    master:
-      - step: *lint-step
-      - step: *annotation-step
-      - step: *build-test-step
