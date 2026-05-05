@@ -1,95 +1,5 @@
 image: eclipse-temurin:17-jdk
 
-pipelines:
-  pull-requests:
-    '**':
-      - step:
-          name: Build and Test
-          caches:
-            - gradle
-          services:
-            - postgres
-          script:
-            - |
-              echo "Setup and Start Keycloak..."
-              curl -L -s -O https://github.com/keycloak/keycloak/releases/download/24.0.5/keycloak-24.0.5.tar.gz
-              tar -xzf keycloak-24.0.5.tar.gz
-              export KEYCLOAK_ADMIN=admin
-              export KEYCLOAK_ADMIN_PASSWORD=123
-              export KC_DB=postgres
-              export KC_DB_URL_HOST=127.0.0.1
-              export KC_DB_URL_DATABASE=postgres
-              export KC_DB_USERNAME=postgres
-              export KC_DB_PASSWORD=123
-              export KC_HOSTNAME_STRICT=false
-              export KC_HEALTH_ENABLED=true
-              export KC_HTTP_ENABLED=true
-              ./keycloak-24.0.5/bin/kc.sh start-dev &
-            - |
-              echo "Provisioning Realm Data..."
-              max_attempts=60
-              count=0
-              until $(curl -sSf http://localhost:8080/health/ready > /dev/null 2>&1); do
-                if [ $count -eq $max_attempts ]; then
-                  curl -sS http://localhost:8080/ || true
-                  curl -sS http://localhost:8080/health/ready || true
-                  curl -sS http://localhost:8080/health/live || true
-                  exit 1
-                fi
-                sleep 5
-                count=$((count + 1))
-              done
-              
-              ADMIN_TOKEN=""
-              for i in $(seq 1 10); do
-                ADMIN_TOKEN=$(curl -s -X POST http://localhost:8080/realms/master/protocol/openid-connect/token \
-                  -H "Content-Type: application/x-www-form-urlencoded" \
-                  -d "username=admin" -d "password=123" -d "grant_type=password" -d "client_id=admin-cli" | sed 's/.*"access_token":"\([^\"]*\)".*/\1/')
-                if [ -n "$ADMIN_TOKEN" ]; then
-                  break
-                fi
-                sleep 3
-              done
-              
-              curl -s -X POST http://localhost:8080/admin/realms \
-                -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
-                -d '{"realm": "EA", "enabled": true}'
-              
-              curl -s -X POST http://localhost:8080/admin/realms/EA/clients \
-                -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
-                -d '{"clientId": "ea-client", "enabled": true, "publicClient": true, "directAccessGrantsEnabled": true}'
-              
-              CLIENT_ID=$(curl -s -H "Authorization: Bearer $ADMIN_TOKEN" http://localhost:8080/admin/realms/EA/clients?clientId=ea-client | sed 's/.*"id":"\([^"]*\)".*/\1/')
-              
-              for role in ROLE_SUPERADMIN ROLE_OFFICER; do
-                curl -s -X POST http://localhost:8080/admin/realms/EA/clients/$CLIENT_ID/roles \
-                  -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
-                  -d '{"name": "'"$role"'"}'
-              done
-              
-              for user in admin officer1; do
-                curl -s -X POST http://localhost:8080/admin/realms/EA/users \
-                  -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
-                  -d '{"username": "'"$user"'", "email": "'"$user"'@test.com", "firstName": "Test", "lastName": "User", "enabled": true, "emailVerified": true, "requiredActions": [], "credentials": [{"type": "password", "value": "123", "temporary": false}]}'
-              
-                USER_ID=$(curl -s -H "Authorization: Bearer $ADMIN_TOKEN" http://localhost:8080/admin/realms/EA/users?username=$user | sed 's/.*"id":"\([^"]*\)".*/\1/')
-              
-                ROLE_NAME=$([ "$user" = "admin" ] && echo "ROLE_SUPERADMIN" || echo "ROLE_OFFICER")
-                ROLE_ID=$(curl -s -H "Authorization: Bearer $ADMIN_TOKEN" http://localhost:8080/admin/realms/EA/clients/$CLIENT_ID/roles/$ROLE_NAME | sed 's/.*"id":"\([^"]*\)".*/\1/')
-              
-                curl -s -X POST http://localhost:8080/admin/realms/EA/users/$USER_ID/role-mappings/clients/$CLIENT_ID \
-                  -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
-                  -d '[{"id": "'"$ROLE_ID"'", "name": "'"$ROLE_NAME"'"}]'
-              done
-            - |
-              echo "Executing Tests..."
-              export SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/postgres
-              export SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI=http://localhost:8080/realms/EA
-              export KEYCLOAK_AUTH_SERVER_URL=http://localhost:8080
-              export KEYCLOAK_CLIENT_ID=ea-client
-              chmod +x gradlew
-              ./gradlew test
-
 definitions:
   services:
     postgres:
@@ -98,3 +8,110 @@ definitions:
         POSTGRES_DB: postgres
         POSTGRES_USER: postgres
         POSTGRES_PASSWORD: 123
+  steps:
+    - step: &lint-step
+        name: Lint and Format Check
+        caches:
+          - gradle
+        script:
+          - echo "Running Spotless (format) check"
+          - chmod +x gradlew
+          - ./gradlew spotlessCheck
+          - echo "Running Checkstyle (lint)"
+          - ./gradlew -PenableCheckstyle=true checkstyleMain checkstyleTest
+    - step: &build-test-step
+        name: Build and Test
+        caches:
+          - gradle
+        services:
+          - postgres
+        script:
+          - |
+            echo "Setup and Start Keycloak..."
+            curl -L -s -O https://github.com/keycloak/keycloak/releases/download/24.0.5/keycloak-24.0.5.tar.gz
+            tar -xzf keycloak-24.0.5.tar.gz
+            export KEYCLOAK_ADMIN=admin
+            export KEYCLOAK_ADMIN_PASSWORD=123
+            export KC_DB=postgres
+            export KC_DB_URL_HOST=127.0.0.1
+            export KC_DB_URL_DATABASE=postgres
+            export KC_DB_USERNAME=postgres
+            export KC_DB_PASSWORD=123
+            export KC_HOSTNAME_STRICT=false
+            export KC_HEALTH_ENABLED=true
+            export KC_HTTP_ENABLED=true
+            ./keycloak-24.0.5/bin/kc.sh start-dev &
+          - |
+            echo "Provisioning Realm Data..."
+            max_attempts=60
+            count=0
+            until $(curl -sSf http://localhost:8080/health/ready > /dev/null 2>&1); do
+              if [ $count -eq $max_attempts ]; then
+                curl -sS http://localhost:8080/ || true
+                curl -sS http://localhost:8080/health/ready || true
+                curl -sS http://localhost:8080/health/live || true
+                exit 1
+              fi
+              sleep 5
+              count=$((count + 1))
+            done
+            
+            ADMIN_TOKEN=""
+            for i in $(seq 1 10); do
+              ADMIN_TOKEN=$(curl -s -X POST http://localhost:8080/realms/master/protocol/openid-connect/token \
+                -H "Content-Type: application/x-www-form-urlencoded" \
+                -d "username=admin" -d "password=123" -d "grant_type=password" -d "client_id=admin-cli" | sed 's/.*"access_token":"\([^\"]*\)".*/\1/')
+              if [ -n "$ADMIN_TOKEN" ]; then
+                break
+              fi
+              sleep 3
+            done
+            
+            curl -s -X POST http://localhost:8080/admin/realms \
+              -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
+              -d '{"realm": "EA", "enabled": true}'
+            
+            curl -s -X POST http://localhost:8080/admin/realms/EA/clients \
+              -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
+              -d '{"clientId": "ea-client", "enabled": true, "publicClient": true, "directAccessGrantsEnabled": true}'
+            
+            CLIENT_ID=$(curl -s -H "Authorization: Bearer $ADMIN_TOKEN" http://localhost:8080/admin/realms/EA/clients?clientId=ea-client | sed 's/.*"id":"\([^"]*\)".*/\1/')
+            
+            for role in ROLE_SUPERADMIN ROLE_OFFICER; do
+              curl -s -X POST http://localhost:8080/admin/realms/EA/clients/$CLIENT_ID/roles \
+                -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
+                -d '{"name": "'"$role"'"}'
+            done
+            
+            for user in admin officer1; do
+              curl -s -X POST http://localhost:8080/admin/realms/EA/users \
+                -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
+                -d '{"username": "'"$user"'", "email": "'"$user"'@test.com", "firstName": "Test", "lastName": "User", "enabled": true, "emailVerified": true, "requiredActions": [], "credentials": [{"type": "password", "value": "123", "temporary": false}]}'
+            
+              USER_ID=$(curl -s -H "Authorization: Bearer $ADMIN_TOKEN" http://localhost:8080/admin/realms/EA/users?username=$user | sed 's/.*"id":"\([^"]*\)".*/\1/')
+            
+              ROLE_NAME=$([ "$user" = "admin" ] && echo "ROLE_SUPERADMIN" || echo "ROLE_OFFICER")
+              ROLE_ID=$(curl -s -H "Authorization: Bearer $ADMIN_TOKEN" http://localhost:8080/admin/realms/EA/clients/$CLIENT_ID/roles/$ROLE_NAME | sed 's/.*"id":"\([^"]*\)".*/\1/')
+            
+              curl -s -X POST http://localhost:8080/admin/realms/EA/users/$USER_ID/role-mappings/clients/$CLIENT_ID \
+                -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
+                -d '[{"id": "'"$ROLE_ID"'", "name": "'"$ROLE_NAME"'"}]'
+            done
+          - |
+            echo "Executing Tests..."
+            export SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/postgres
+            export SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI=http://localhost:8080/realms/EA
+            export KEYCLOAK_AUTH_SERVER_URL=http://localhost:8080
+            export KEYCLOAK_CLIENT_ID=ea-client
+            chmod +x gradlew
+            ./gradlew test
+
+pipelines:
+  pull-requests:
+    '**':
+      - step: *lint-step
+      - step: *build-test-step
+  branches:
+    master:
+      - step: *lint-step
+      - step: *build-test-step
