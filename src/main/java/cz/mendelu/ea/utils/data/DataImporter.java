@@ -75,7 +75,8 @@ public class DataImporter {
         Customer customer =
             customerCache.computeIfAbsent(
                 customerId,
-                id -> customerRepository.save(new Customer(id, customerAge, customerGender)));
+                id ->
+                    customerRepository.save(new Customer(id, customerAge, customerGender, region)));
 
         Product product =
             productCache.computeIfAbsent(
@@ -97,7 +98,6 @@ public class DataImporter {
         order.setPaymentMethod(paymentMethod);
         order.setOrderDate(orderDate);
         order.setDeliveryTimeDays(deliveryDays);
-        order.setRegion(region);
         order.setReturned(returned);
         order.setTotalAmount(totalAmount);
         order.setShippingCost(shippingCost);

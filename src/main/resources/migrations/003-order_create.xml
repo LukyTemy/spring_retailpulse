@@ -22,7 +22,6 @@
             <column name="payment_method" type="VARCHAR(50)"/>
             <column name="order_date" type="date"/>
             <column name="delivery_time_days" type="integer"/>
-            <column name="region" type="VARCHAR(50)"/>
             <column name="returned" type="VARCHAR(10)"/>
             <column name="total_amount" type="decimal(10,2)"/>
             <column name="shipping_cost" type="decimal(10,2)"/>

@@ -12,6 +12,7 @@
             </column>
             <column name="age" type="integer"/>
             <column name="gender" type="VARCHAR(20)"/>
+            <column name="region" type="VARCHAR(50)"/>
         </createTable>
     </changeSet>
 </databaseChangeLog>

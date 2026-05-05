@@ -27,7 +27,6 @@ public class Order {
   private String paymentMethod;
   private java.time.LocalDate orderDate;
   private int deliveryTimeDays;
-  private String region;
   private String returned;
   private double totalAmount;
   private double shippingCost;

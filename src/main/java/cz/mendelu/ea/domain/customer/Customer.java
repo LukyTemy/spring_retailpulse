@@ -17,9 +17,12 @@ public class Customer {
 
   @NotNull private String gender;
 
-  public Customer(String customerId, Integer age, String gender) {
+  @NotNull private String region;
+
+  public Customer(String customerId, Integer age, String gender, String region) {
     this.customerId = customerId;
     this.age = age;
     this.gender = gender;
+    this.region = region;
   }
 }
