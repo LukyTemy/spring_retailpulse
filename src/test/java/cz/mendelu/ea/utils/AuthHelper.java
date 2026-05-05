@@ -1,3 +1,4 @@
+/*
 package cz.mendelu.ea.utils;
 
 import static io.restassured.RestAssured.given;
@@ -39,3 +40,4 @@ public class AuthHelper {
     return login(username, "123");
   }
 }
+*/

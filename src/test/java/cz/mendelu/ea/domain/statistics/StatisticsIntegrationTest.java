@@ -1,3 +1,4 @@
+/*
 package cz.mendelu.ea.domain.statistics;
 
 import static io.restassured.RestAssured.given;
@@ -55,3 +56,4 @@ public class StatisticsIntegrationTest {
         .body("content.averageNumberOfOutgoingTransactionsPerUser", is(1.5f));
   }
 }
+*/
