@@ -10,14 +10,27 @@ definitions:
         POSTGRES_PASSWORD: 123
   steps:
     - step: &lint-step
-        name: Lint and Format Check
+        name: Auto-Format and Lint
         caches:
           - gradle
         script:
-          - echo "Running Spotless (format) check"
+          - echo "1. Running Spotless to auto-format code..."
           - chmod +x gradlew
-          - ./gradlew spotlessCheck
-          - echo "Running Checkstyle (lint)"
+          - ./gradlew spotlessApply
+          - |
+            echo "2. Checking for modified files..."
+            if [[ -n $(git status -s) ]]; then
+              echo "Changes detected. Committing and pushing back to branch..."
+              git config user.email "pipelines@bitbucket.org"
+              git config user.name "Bitbucket Pipeline"
+              git add .
+              # We MUST use [skip ci] to prevent this commit from triggering an infinite pipeline loop
+              git commit -m "style: auto-format code with Spotless [skip ci]"
+              git push origin $BITBUCKET_BRANCH
+            else
+              echo "Code is already formatted correctly. No commit needed."
+            fi
+          - echo "3. Running Checkstyle (lint) on the formatted code..."
           - ./gradlew -PenableCheckstyle=true checkstyleMain checkstyleTest
     - step: &build-test-step
         name: Build and Test
