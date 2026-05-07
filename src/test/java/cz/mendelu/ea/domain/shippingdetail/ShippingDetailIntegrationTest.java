@@ -1,0 +1,97 @@
+package cz.mendelu.ea.domain.shippingdetail;
+
+import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.is;
+
+import io.restassured.RestAssured;
+import io.restassured.http.ContentType;
+import java.util.Map;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.jdbc.Sql;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
+
+@ActiveProfiles("test")
+@ExtendWith(SpringExtension.class)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@Sql("/test-data/cleanup.sql")
+@Sql("/test-data/base-data.sql")
+public class ShippingDetailIntegrationTest {
+
+  private static final String BASE_URI = "http://localhost";
+
+  @LocalServerPort private int port;
+
+  @BeforeEach
+  public void configureRestAssured() {
+    RestAssured.baseURI = BASE_URI;
+    RestAssured.port = port;
+  }
+
+  @Test
+  public void testGetAllShippingDetails() {
+    given()
+        .when()
+        .get("/shipping-details")
+        .then()
+        .statusCode(200)
+        .body("items.size()", is(1))
+        .body("items[0].orderId", is("O1"))
+        .body("items[0].returned", is("No"));
+  }
+
+  @Test
+  public void testGetShippingDetailById() {
+    given()
+        .when()
+        .get("/shipping-details/1")
+        .then()
+        .statusCode(200)
+        .body("content.shippingDetailId", is(1))
+        .body("content.orderId", is("O1"))
+        .body("content.deliveryTimeDays", is(3));
+  }
+
+  @Test
+  public void testGetShippingDetailByOrderId() {
+    given()
+        .when()
+        .get("/shipping-details/order/O1")
+        .then()
+        .statusCode(200)
+        .body("content.orderId", is("O1"))
+        .body("content.shippingCost", is(12.0f));
+  }
+
+  @Test
+  public void testCreateShippingDetail() {
+    int id =
+        given()
+            .contentType(ContentType.JSON)
+            .body(
+                Map.of(
+                    "orderId", "O2",
+                    "shippingCost", 9.5,
+                    "deliveryTimeDays", 4,
+                    "returned", "Yes"))
+            .when()
+            .post("/shipping-details")
+            .then()
+            .statusCode(201)
+            .extract()
+            .path("content.shippingDetailId");
+
+    given()
+        .when()
+        .get("/shipping-details/" + id)
+        .then()
+        .statusCode(200)
+        .body("content.orderId", is("O2"))
+        .body("content.deliveryTimeDays", is(4))
+        .body("content.returned", is("Yes"));
+  }
+}
