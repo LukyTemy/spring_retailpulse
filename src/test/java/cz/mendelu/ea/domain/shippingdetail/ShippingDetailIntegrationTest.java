@@ -94,4 +94,60 @@ public class ShippingDetailIntegrationTest {
         .body("content.deliveryTimeDays", is(4))
         .body("content.returned", is("Yes"));
   }
+
+  @Test
+  public void testCreateShippingDetail_MissingReturned_BadRequest() {
+    given()
+        .contentType(ContentType.JSON)
+        .body(
+            """
+            {
+              "orderId": "O2",
+              "shippingCost": 9.5,
+              "deliveryTimeDays": 4
+            }
+            """)
+        .when()
+        .post("/shipping-details")
+        .then()
+        .statusCode(400);
+  }
+
+  @Test
+  public void testCreateShippingDetail_NullOrderId_BadRequest() {
+    given()
+        .contentType(ContentType.JSON)
+        .body(
+            """
+            {
+              "orderId": null,
+              "shippingCost": 9.5,
+              "deliveryTimeDays": 4,
+              "returned": "No"
+            }
+            """)
+        .when()
+        .post("/shipping-details")
+        .then()
+        .statusCode(400);
+  }
+
+  @Test
+  public void testUpdateShippingDetail_NullShippingCost_BadRequest() {
+    given()
+        .contentType(ContentType.JSON)
+        .body(
+            """
+            {
+              "orderId": "O1",
+              "shippingCost": null,
+              "deliveryTimeDays": 3,
+              "returned": "No"
+            }
+            """)
+        .when()
+        .put("/shipping-details/1")
+        .then()
+        .statusCode(400);
+  }
 }

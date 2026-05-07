@@ -84,4 +84,62 @@ public class OrderItemIntegrationTest {
         .body("content.productId", is("P2"))
         .body("content.quantity", is(3));
   }
+
+  @Test
+  public void testCreateOrderItem_MissingQuantity_BadRequest() {
+    given()
+        .contentType(ContentType.JSON)
+        .body(
+            """
+            {
+              "orderId": "O2",
+              "productId": "P2",
+              "discountApplied": 5.0,
+              "totalAmount": 145.0
+            }
+            """)
+        .when()
+        .post("/order-items")
+        .then()
+        .statusCode(400);
+  }
+
+  @Test
+  public void testCreateOrderItem_NullOrderId_BadRequest() {
+    given()
+        .contentType(ContentType.JSON)
+        .body(
+            """
+            {
+              "orderId": null,
+              "productId": "P2",
+              "quantity": 3,
+              "discountApplied": 5.0,
+              "totalAmount": 145.0
+            }
+            """)
+        .when()
+        .post("/order-items")
+        .then()
+        .statusCode(400);
+  }
+
+  @Test
+  public void testUpdateOrderItem_MissingTotalAmount_BadRequest() {
+    given()
+        .contentType(ContentType.JSON)
+        .body(
+            """
+            {
+              "orderId": "O1",
+              "productId": "P1",
+              "quantity": 2,
+              "discountApplied": 10.0
+            }
+            """)
+        .when()
+        .put("/order-items/1")
+        .then()
+        .statusCode(400);
+  }
 }
