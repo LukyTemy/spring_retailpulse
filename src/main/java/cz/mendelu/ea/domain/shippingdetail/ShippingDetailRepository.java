@@ -6,6 +6,10 @@ import org.springframework.data.repository.CrudRepository;
 
 public interface ShippingDetailRepository extends CrudRepository<ShippingDetail, Long> {
 
+  @Override
+  @EntityGraph(attributePaths = {"order", "order.customer"})
+  Iterable<ShippingDetail> findAll();
+
   @EntityGraph(attributePaths = {"order", "order.customer"})
   Optional<ShippingDetail> findByOrder_OrderId(String orderId);
 
