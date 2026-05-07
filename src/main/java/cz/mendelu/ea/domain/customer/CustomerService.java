@@ -23,4 +23,17 @@ public class CustomerService {
   public Optional<Customer> getCustomer(String id) {
     return repository.findById(id);
   }
+
+  public Customer createCustomer(Customer customer) {
+    return repository.save(customer);
+  }
+
+  public Customer updateCustomer(String id, Customer customer) {
+    customer.setCustomerId(id);
+    return repository.save(customer);
+  }
+
+  public void deleteCustomer(String id) {
+    repository.deleteById(id);
+  }
 }
