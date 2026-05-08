@@ -4,6 +4,10 @@ import cz.mendelu.ea.domain.order.OrderRepository;
 import cz.mendelu.ea.utils.exceptions.NotFoundException;
 import cz.mendelu.ea.utils.response.ArrayResponse;
 import cz.mendelu.ea.utils.response.ObjectResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
@@ -12,6 +16,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("shipping-details")
 @Validated
+@Tag(name = "Shipping Details", description = "CRUD operations for shipping details")
 public class ShippingDetailController {
 
   private final ShippingDetailService shippingDetailService;
@@ -28,12 +33,19 @@ public class ShippingDetailController {
   }
 
   @GetMapping(value = "", produces = "application/json")
+  @Operation(summary = "List shipping details")
+  @ApiResponses({@ApiResponse(responseCode = "200", description = "Shipping details listed")})
   public ArrayResponse<ShippingDetailResponse> getShippingDetails() {
     return ArrayResponse.of(
         shippingDetailService.getAllShippingDetails(), shippingDetailMapper::toResponse);
   }
 
   @GetMapping(value = "/{id}", produces = "application/json")
+  @Operation(summary = "Get shipping detail by id")
+  @ApiResponses({
+    @ApiResponse(responseCode = "200", description = "Shipping detail found"),
+    @ApiResponse(responseCode = "404", description = "Shipping detail not found")
+  })
   public ObjectResponse<ShippingDetailResponse> getShippingDetail(@PathVariable Long id) {
     ShippingDetail shippingDetail =
         shippingDetailService.getShippingDetail(id).orElseThrow(NotFoundException::new);
@@ -41,6 +53,11 @@ public class ShippingDetailController {
   }
 
   @GetMapping(value = "/order/{orderId}", produces = "application/json")
+  @Operation(summary = "Get shipping detail by order id")
+  @ApiResponses({
+    @ApiResponse(responseCode = "200", description = "Shipping detail found"),
+    @ApiResponse(responseCode = "404", description = "Shipping detail not found")
+  })
   public ObjectResponse<ShippingDetailResponse> getShippingDetailByOrderId(@PathVariable String orderId) {
     ShippingDetail shippingDetail =
         shippingDetailService.getShippingDetailByOrderId(orderId).orElseThrow(NotFoundException::new);
@@ -49,6 +66,12 @@ public class ShippingDetailController {
 
   @PostMapping(value = "", produces = "application/json")
   @ResponseStatus(HttpStatus.CREATED)
+  @Operation(summary = "Create shipping detail")
+  @ApiResponses({
+    @ApiResponse(responseCode = "201", description = "Shipping detail created"),
+    @ApiResponse(responseCode = "400", description = "Validation error"),
+    @ApiResponse(responseCode = "404", description = "Referenced order not found")
+  })
   public ObjectResponse<ShippingDetailResponse> createShippingDetail(
       @RequestBody @Valid ShippingDetailRequest request) {
     ShippingDetail shippingDetail = shippingDetailMapper.toEntity(request, orderRepository);
@@ -58,6 +81,12 @@ public class ShippingDetailController {
 
   @PutMapping(value = "/{id}", produces = "application/json")
   @ResponseStatus(HttpStatus.ACCEPTED)
+  @Operation(summary = "Update shipping detail")
+  @ApiResponses({
+    @ApiResponse(responseCode = "202", description = "Shipping detail updated"),
+    @ApiResponse(responseCode = "400", description = "Validation error"),
+    @ApiResponse(responseCode = "404", description = "Shipping detail or order not found")
+  })
   public ObjectResponse<ShippingDetailResponse> updateShippingDetail(
       @PathVariable Long id, @RequestBody @Valid ShippingDetailRequest request) {
     ShippingDetail shippingDetail =
@@ -69,6 +98,11 @@ public class ShippingDetailController {
 
   @DeleteMapping(value = "/{id}", produces = "application/json")
   @ResponseStatus(HttpStatus.NO_CONTENT)
+  @Operation(summary = "Delete shipping detail")
+  @ApiResponses({
+    @ApiResponse(responseCode = "204", description = "Shipping detail deleted"),
+    @ApiResponse(responseCode = "404", description = "Shipping detail not found")
+  })
   public void deleteShippingDetail(@PathVariable Long id) {
     shippingDetailService.deleteShippingDetail(id);
   }

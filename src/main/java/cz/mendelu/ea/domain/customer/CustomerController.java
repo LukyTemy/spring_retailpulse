@@ -1,5 +1,9 @@
 package cz.mendelu.ea.domain.customer;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import cz.mendelu.ea.utils.exceptions.NotFoundException;
 import cz.mendelu.ea.utils.response.ArrayResponse;
 import cz.mendelu.ea.utils.response.ObjectResponse;
@@ -11,6 +15,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("customers")
 @Validated
+@Tag(name = "Customers", description = "CRUD operations for customers")
 public class CustomerController {
 
   private final CustomerService customerService;
@@ -22,11 +27,18 @@ public class CustomerController {
   }
 
   @GetMapping(value = "", produces = "application/json")
+  @Operation(summary = "List customers")
+  @ApiResponses({@ApiResponse(responseCode = "200", description = "Customers listed")})
   public ArrayResponse<CustomerResponse> getCustomers() {
     return ArrayResponse.of(customerService.getAllCustomers(), customerMapper::toResponse);
   }
 
   @GetMapping(value = "/{id}", produces = "application/json")
+  @Operation(summary = "Get customer by id")
+  @ApiResponses({
+    @ApiResponse(responseCode = "200", description = "Customer found"),
+    @ApiResponse(responseCode = "404", description = "Customer not found")
+  })
   public ObjectResponse<CustomerResponse> getCustomer(@PathVariable String id) {
     Customer customer = customerService.getCustomer(id).orElseThrow(NotFoundException::new);
     return ObjectResponse.of(customer, customerMapper::toResponse);
@@ -34,6 +46,11 @@ public class CustomerController {
 
   @PostMapping(value = "/{id}", produces = "application/json")
   @ResponseStatus(HttpStatus.CREATED)
+  @Operation(summary = "Create customer")
+  @ApiResponses({
+    @ApiResponse(responseCode = "201", description = "Customer created"),
+    @ApiResponse(responseCode = "400", description = "Validation error")
+  })
   public ObjectResponse<CustomerResponse> createCustomer(
       @PathVariable String id, @RequestBody @Valid CustomerRequest request) {
     Customer customer = customerMapper.toEntity(request);
@@ -44,6 +61,12 @@ public class CustomerController {
 
   @PutMapping(value = "/{id}", produces = "application/json")
   @ResponseStatus(HttpStatus.ACCEPTED)
+  @Operation(summary = "Update customer")
+  @ApiResponses({
+    @ApiResponse(responseCode = "202", description = "Customer updated"),
+    @ApiResponse(responseCode = "400", description = "Validation error"),
+    @ApiResponse(responseCode = "404", description = "Customer not found")
+  })
   public ObjectResponse<CustomerResponse> updateCustomer(
       @PathVariable String id, @RequestBody @Valid CustomerRequest request) {
     Customer customer = customerService.getCustomer(id).orElseThrow(NotFoundException::new);
@@ -54,6 +77,11 @@ public class CustomerController {
 
   @DeleteMapping(value = "/{id}", produces = "application/json")
   @ResponseStatus(HttpStatus.NO_CONTENT)
+  @Operation(summary = "Delete customer")
+  @ApiResponses({
+    @ApiResponse(responseCode = "204", description = "Customer deleted"),
+    @ApiResponse(responseCode = "404", description = "Customer not found")
+  })
   public void deleteCustomer(@PathVariable String id) {
     customerService.deleteCustomer(id);
   }

@@ -31,11 +31,14 @@ public class AnnotationStructureTest {
       String className = reader.getClassMetadata().getClassName();
       if (className.contains("$")) continue;
       Class<?> cls = Class.forName(className);
-      String pkg = cls.getPackage() == null ? "" : cls.getPackage().getName();
+      String simpleName = cls.getSimpleName();
+      Set<String> annNames = getAnnotationNames(cls.getAnnotations());
 
       // Controllers
-      if (pkg.contains(".controller.")) {
-        Set<String> annNames = getAnnotationNames(cls.getAnnotations());
+      boolean isController =
+          annNames.contains("org.springframework.web.bind.annotation.RestController")
+              || simpleName.endsWith("Controller");
+      if (isController) {
         if (!annNames.contains("org.springframework.web.bind.annotation.RestController")) {
           violations.add(cls.getName() + ": missing @RestController");
         }
@@ -86,20 +89,17 @@ public class AnnotationStructureTest {
       }
 
       // Services
-      if (pkg.contains(".service.")) {
-        Set<String> annNames = getAnnotationNames(cls.getAnnotations());
+      boolean isService = simpleName.endsWith("Service");
+      if (isService) {
         if (!annNames.contains("org.springframework.stereotype.Service")) {
           violations.add(cls.getName() + ": missing @Service");
         }
       }
 
       // Entities / models and field checks
-      Set<String> annNames = getAnnotationNames(cls.getAnnotations());
-      boolean looksLikeEntity =
-          annNames.contains("javax.persistence.Entity") || pkg.contains(".domain.");
-      if (looksLikeEntity) {
-        if (annNames.contains("javax.persistence.Entity")) {
-          if (!annNames.contains("javax.persistence.Table")) {
+      boolean isEntity = annNames.contains("jakarta.persistence.Entity");
+      if (isEntity) {
+          if (!annNames.contains("jakarta.persistence.Table")) {
             violations.add(cls.getName() + ": @Entity missing @Table");
           }
           if (!annNames.contains("lombok.Data")) {
@@ -109,7 +109,6 @@ public class AnnotationStructureTest {
               || annNames.contains("lombok.NoArgsConstructor"))) {
             violations.add(cls.getName() + ": missing @AllArgsConstructor or @NoArgsConstructor");
           }
-        }
 
         if (!cls.isInterface() && !java.lang.reflect.Modifier.isAbstract(cls.getModifiers())) {
           Field[] fields = cls.getDeclaredFields();

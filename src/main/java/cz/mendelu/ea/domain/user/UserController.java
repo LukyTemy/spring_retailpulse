@@ -3,6 +3,10 @@ package cz.mendelu.ea.domain.user;
 import cz.mendelu.ea.utils.exceptions.NotFoundException;
 import cz.mendelu.ea.utils.response.ArrayResponse;
 import cz.mendelu.ea.utils.response.ObjectResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
@@ -11,6 +15,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("users")
 @Validated
+@Tag(name = "Users", description = "CRUD operations for users")
 public class UserController {
 
   private final UserService userService;
@@ -22,11 +27,18 @@ public class UserController {
   }
 
   @GetMapping(value = "", produces = "application/json")
+  @Operation(summary = "List users")
+  @ApiResponses({@ApiResponse(responseCode = "200", description = "Users listed")})
   public ArrayResponse<UserResponse> getUsers() {
     return ArrayResponse.of(userService.getAllUsers(), userMapper::toResponse);
   }
 
   @GetMapping(value = "/{id}", produces = "application/json")
+  @Operation(summary = "Get user by id")
+  @ApiResponses({
+    @ApiResponse(responseCode = "200", description = "User found"),
+    @ApiResponse(responseCode = "404", description = "User not found")
+  })
   public ObjectResponse<UserResponse> getUser(@PathVariable Long id) {
     User user = userService.getUser(id).orElseThrow(NotFoundException::new);
     return ObjectResponse.of(user, userMapper::toResponse);
@@ -34,6 +46,13 @@ public class UserController {
 
   @PostMapping(value = "", produces = "application/json")
   @ResponseStatus(HttpStatus.CREATED)
+  @Operation(summary = "Create user")
+  @ApiResponses({
+    @ApiResponse(responseCode = "201", description = "User created"),
+    @ApiResponse(responseCode = "400", description = "Validation error"),
+    @ApiResponse(responseCode = "401", description = "Unauthorized"),
+    @ApiResponse(responseCode = "403", description = "Forbidden")
+  })
   public ObjectResponse<UserResponse> createUser(@RequestBody @Valid UserRequest request) {
     User user = userMapper.toEntity(request);
     userService.createUser(user);
@@ -42,6 +61,14 @@ public class UserController {
 
   @PutMapping(value = "/{id}", produces = "application/json")
   @ResponseStatus(HttpStatus.ACCEPTED)
+  @Operation(summary = "Update user")
+  @ApiResponses({
+    @ApiResponse(responseCode = "202", description = "User updated"),
+    @ApiResponse(responseCode = "400", description = "Validation error"),
+    @ApiResponse(responseCode = "401", description = "Unauthorized"),
+    @ApiResponse(responseCode = "403", description = "Forbidden"),
+    @ApiResponse(responseCode = "404", description = "User not found")
+  })
   public ObjectResponse<UserResponse> updateUser(
       @PathVariable Long id, @RequestBody @Valid UserRequest request) {
     User user = userService.getUser(id).orElseThrow(NotFoundException::new);
@@ -52,6 +79,13 @@ public class UserController {
 
   @DeleteMapping(value = "/{id}", produces = "application/json")
   @ResponseStatus(HttpStatus.NO_CONTENT)
+  @Operation(summary = "Delete user")
+  @ApiResponses({
+    @ApiResponse(responseCode = "204", description = "User deleted"),
+    @ApiResponse(responseCode = "401", description = "Unauthorized"),
+    @ApiResponse(responseCode = "403", description = "Forbidden"),
+    @ApiResponse(responseCode = "404", description = "User not found")
+  })
   public void deleteUser(@PathVariable Long id) {
     userService.deleteUser(id);
   }
