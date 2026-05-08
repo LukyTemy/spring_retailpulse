@@ -65,6 +65,7 @@ public class DataImporter {
 
       String[] nextLine;
       int count = 0;
+      int skipped = 0;
 
       while ((nextLine = reader.readNext()) != null) {
         String orderId = nextLine[0];
@@ -84,6 +85,12 @@ public class DataImporter {
         double profitMargin = Double.parseDouble(nextLine[14]);
         int customerAge = Integer.parseInt(nextLine[15]);
         String customerGender = nextLine[16];
+
+        // Keep importer idempotent for already loaded datasets.
+        if (orderRepository.existsById(orderId)) {
+          skipped++;
+          continue;
+        }
 
         Customer customer =
             customerCache.computeIfAbsent(
@@ -139,7 +146,7 @@ public class DataImporter {
 
         count++;
       }
-      log.info("Loaded {} orders successfully.", count);
+      log.info("Loaded {} orders successfully (skipped existing: {}).", count, skipped);
 
     } catch (Exception e) {
       log.error("Error parsing CSV file", e);
