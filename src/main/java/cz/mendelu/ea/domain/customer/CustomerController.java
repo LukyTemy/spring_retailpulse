@@ -14,31 +14,32 @@ import org.springframework.web.bind.annotation.*;
 public class CustomerController {
 
   private final CustomerService customerService;
+  private final CustomerMapper customerMapper;
 
-  public CustomerController(CustomerService customerService) {
+  public CustomerController(CustomerService customerService, CustomerMapper customerMapper) {
     this.customerService = customerService;
+    this.customerMapper = customerMapper;
   }
 
   @GetMapping(value = "", produces = "application/json")
   public ArrayResponse<CustomerResponse> getCustomers() {
-    return ArrayResponse.of(customerService.getAllCustomers(), CustomerResponse::new);
+    return ArrayResponse.of(customerService.getAllCustomers(), customerMapper::toResponse);
   }
 
   @GetMapping(value = "/{id}", produces = "application/json")
   public ObjectResponse<CustomerResponse> getCustomer(@PathVariable String id) {
     Customer customer = customerService.getCustomer(id).orElseThrow(NotFoundException::new);
-    return ObjectResponse.of(customer, CustomerResponse::new);
+    return ObjectResponse.of(customer, customerMapper::toResponse);
   }
 
   @PostMapping(value = "/{id}", produces = "application/json")
   @ResponseStatus(HttpStatus.CREATED)
   public ObjectResponse<CustomerResponse> createCustomer(
       @PathVariable String id, @RequestBody @Valid CustomerRequest request) {
-    Customer customer = new Customer();
+    Customer customer = customerMapper.toEntity(request);
     customer.setCustomerId(id);
-    request.toCustomer(customer);
     customerService.createCustomer(customer);
-    return ObjectResponse.of(customer, CustomerResponse::new);
+    return ObjectResponse.of(customer, customerMapper::toResponse);
   }
 
   @PutMapping(value = "/{id}", produces = "application/json")
@@ -46,9 +47,9 @@ public class CustomerController {
   public ObjectResponse<CustomerResponse> updateCustomer(
       @PathVariable String id, @RequestBody @Valid CustomerRequest request) {
     Customer customer = customerService.getCustomer(id).orElseThrow(NotFoundException::new);
-    request.toCustomer(customer);
+    customerMapper.updateEntityFromRequest(request, customer);
     customerService.updateCustomer(id, customer);
-    return ObjectResponse.of(customer, CustomerResponse::new);
+    return ObjectResponse.of(customer, customerMapper::toResponse);
   }
 
   @DeleteMapping(value = "/{id}", produces = "application/json")

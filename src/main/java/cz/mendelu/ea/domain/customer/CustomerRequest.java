@@ -13,10 +13,4 @@ public class CustomerRequest {
   @NotNull private Integer age;
   @NotNull private String gender;
   @NotNull private String region;
-
-  public void toCustomer(Customer customer) {
-    customer.setAge(age);
-    customer.setGender(gender);
-    customer.setRegion(region);
-  }
 }

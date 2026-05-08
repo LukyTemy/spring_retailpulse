@@ -16,37 +16,39 @@ import org.springframework.web.bind.annotation.*;
 public class OrderItemController {
 
   private final OrderItemService orderItemService;
+  private final OrderItemMapper orderItemMapper;
   private final OrderRepository orderRepository;
   private final ProductRepository productRepository;
 
   public OrderItemController(
       OrderItemService orderItemService,
+      OrderItemMapper orderItemMapper,
       OrderRepository orderRepository,
       ProductRepository productRepository) {
     this.orderItemService = orderItemService;
+    this.orderItemMapper = orderItemMapper;
     this.orderRepository = orderRepository;
     this.productRepository = productRepository;
   }
 
   @GetMapping(value = "", produces = "application/json")
   public ArrayResponse<OrderItemResponse> getOrderItems() {
-    return ArrayResponse.of(orderItemService.getAllOrderItems(), OrderItemResponse::new);
+    return ArrayResponse.of(orderItemService.getAllOrderItems(), orderItemMapper::toResponse);
   }
 
   @GetMapping(value = "/{id}", produces = "application/json")
   public ObjectResponse<OrderItemResponse> getOrderItem(@PathVariable Long id) {
     OrderItem orderItem = orderItemService.getOrderItem(id).orElseThrow(NotFoundException::new);
-    return ObjectResponse.of(orderItem, OrderItemResponse::new);
+    return ObjectResponse.of(orderItem, orderItemMapper::toResponse);
   }
 
   @PostMapping(value = "", produces = "application/json")
   @ResponseStatus(HttpStatus.CREATED)
   public ObjectResponse<OrderItemResponse> createOrderItem(
       @RequestBody @Valid OrderItemRequest request) {
-    OrderItem orderItem = new OrderItem();
-    request.toOrderItem(orderItem, orderRepository, productRepository);
+    OrderItem orderItem = orderItemMapper.toEntity(request, orderRepository, productRepository);
     orderItemService.createOrderItem(orderItem);
-    return ObjectResponse.of(orderItem, OrderItemResponse::new);
+    return ObjectResponse.of(orderItem, orderItemMapper::toResponse);
   }
 
   @PutMapping(value = "/{id}", produces = "application/json")
@@ -54,9 +56,9 @@ public class OrderItemController {
   public ObjectResponse<OrderItemResponse> updateOrderItem(
       @PathVariable Long id, @RequestBody @Valid OrderItemRequest request) {
     OrderItem orderItem = orderItemService.getOrderItem(id).orElseThrow(NotFoundException::new);
-    request.toOrderItem(orderItem, orderRepository, productRepository);
+    orderItemMapper.updateEntityFromRequest(request, orderItem, orderRepository, productRepository);
     orderItemService.updateOrderItem(id, orderItem);
-    return ObjectResponse.of(orderItem, OrderItemResponse::new);
+    return ObjectResponse.of(orderItem, orderItemMapper::toResponse);
   }
 
   @DeleteMapping(value = "/{id}", produces = "application/json")

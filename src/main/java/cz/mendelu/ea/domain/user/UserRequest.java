@@ -15,12 +15,4 @@ public class UserRequest {
   @NotNull private String email;
   @NotNull private String passwordHash;
   @NotNull private String role;
-
-  public void toUser(User user) {
-    user.setKeycloakId(keycloakId);
-    user.setUsername(username);
-    user.setEmail(email);
-    user.setPasswordHash(passwordHash);
-    user.setRole(role);
-  }
 }

@@ -1,9 +1,13 @@
 package cz.mendelu.ea.domain.shippingdetail;
 
 import jakarta.validation.constraints.NotNull;
+import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 @Data
+@NoArgsConstructor
+@AllArgsConstructor
 public class ShippingDetailResponse {
 
   @NotNull private Long shippingDetailId;
@@ -11,12 +15,4 @@ public class ShippingDetailResponse {
   @NotNull private Double shippingCost;
   @NotNull private Integer deliveryTimeDays;
   @NotNull private String returned;
-
-  public ShippingDetailResponse(ShippingDetail shippingDetail) {
-    this.shippingDetailId = shippingDetail.getShippingDetailId();
-    this.orderId = shippingDetail.getOrder().getOrderId();
-    this.shippingCost = shippingDetail.getShippingCost();
-    this.deliveryTimeDays = shippingDetail.getDeliveryTimeDays();
-    this.returned = shippingDetail.getReturned();
-  }
 }

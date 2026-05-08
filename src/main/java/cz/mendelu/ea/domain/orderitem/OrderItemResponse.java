@@ -1,9 +1,13 @@
 package cz.mendelu.ea.domain.orderitem;
 
 import jakarta.validation.constraints.NotNull;
+import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 @Data
+@NoArgsConstructor
+@AllArgsConstructor
 public class OrderItemResponse {
 
   @NotNull private Long orderItemId;
@@ -12,13 +16,4 @@ public class OrderItemResponse {
   @NotNull private Integer quantity;
   private Double discountApplied;
   @NotNull private Double totalAmount;
-
-  public OrderItemResponse(OrderItem orderItem) {
-    this.orderItemId = orderItem.getOrderItemId();
-    this.orderId = orderItem.getOrder().getOrderId();
-    this.productId = orderItem.getProduct().getProductId();
-    this.quantity = orderItem.getQuantity();
-    this.discountApplied = orderItem.getDiscountApplied();
-    this.totalAmount = orderItem.getTotalAmount();
-  }
 }

@@ -11,8 +11,4 @@ import lombok.NoArgsConstructor;
 public class ProductRequest {
 
   @NotNull private String category;
-
-  public void toProduct(Product product) {
-    product.setCategory(category);
-  }
 }
