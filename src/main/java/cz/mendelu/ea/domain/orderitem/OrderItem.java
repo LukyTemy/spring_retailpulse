@@ -5,7 +5,9 @@ import cz.mendelu.ea.domain.product.Product;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 
 @Entity
 @Table(name = "order_items")
@@ -21,11 +23,15 @@ public class OrderItem {
   @NotNull
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "order_id", nullable = false)
+  @ToString.Exclude
+  @EqualsAndHashCode.Exclude
   private Order order;
 
   @NotNull
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "product_id", nullable = false)
+  @ToString.Exclude
+  @EqualsAndHashCode.Exclude
   private Product product;
 
   @NotNull

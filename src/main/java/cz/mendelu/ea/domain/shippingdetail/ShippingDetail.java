@@ -4,7 +4,9 @@ import cz.mendelu.ea.domain.order.Order;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 
 @Entity
 @Table(name = "shipping_details")
@@ -20,6 +22,8 @@ public class ShippingDetail {
   @NotNull
   @OneToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "order_id", nullable = false, unique = true)
+  @ToString.Exclude
+  @EqualsAndHashCode.Exclude
   private Order order;
 
   @NotNull
