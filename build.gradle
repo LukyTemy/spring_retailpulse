@@ -87,7 +87,6 @@ dependencies {
 
 tasks.named('test') {
     useJUnitPlatform()
-    exclude '**/AnnotationStructureTest.class'
 }
 
 tasks.register('annotationCheck', Test) {
