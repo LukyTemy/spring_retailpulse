@@ -39,64 +39,68 @@ class ProductIntegrationTest {
   void testGetAllProducts() {
     var token = auth.login("admin-test");
     given()
-            .auth().oauth2(token)
-            .when()
-            .get("/products")
-            .then()
-            .statusCode(200)
-            .body("items.size()", is(2))
-            .body("items.productId", containsInAnyOrder("P1", "P2"));
+        .auth()
+        .oauth2(token)
+        .when()
+        .get("/products")
+        .then()
+        .statusCode(200)
+        .body("items.size()", is(2))
+        .body("items.productId", containsInAnyOrder("P1", "P2"));
   }
 
   @Test
   void testGetProductById() {
     var token = auth.login("admin-test");
     given()
-            .auth().oauth2(token)
-            .when()
-            .get("/products/P1")
-            .then()
-            .statusCode(200)
-            .body("content.productId", is("P1"))
-            .body("content.category", is("Electronics"));
+        .auth()
+        .oauth2(token)
+        .when()
+        .get("/products/P1")
+        .then()
+        .statusCode(200)
+        .body("content.productId", is("P1"))
+        .body("content.category", is("Electronics"));
   }
 
   @Test
   void testCreateProduct() {
     var token = auth.login("admin-test");
     given()
-            .auth().oauth2(token)
-            .contentType("application/json")
-            .body("""
+        .auth()
+        .oauth2(token)
+        .contentType("application/json")
+        .body("""
             {
               "category": "Books"
             }
             """)
-            .when()
-            .post("/products/P3")
-            .then()
-            .statusCode(201)
-            .body("content.productId", is("P3"))
-            .body("content.category", is("Books"));
+        .when()
+        .post("/products/P3")
+        .then()
+        .statusCode(201)
+        .body("content.productId", is("P3"))
+        .body("content.category", is("Books"));
   }
 
   @Test
   void testUpdateProduct() {
     var token = auth.login("admin-test");
     given()
-            .auth().oauth2(token)
-            .contentType("application/json")
-            .body("""
+        .auth()
+        .oauth2(token)
+        .contentType("application/json")
+        .body("""
             {
               "category": "Gaming"
             }
             """)
-            .when()
-            .put("/products/P1")
-            .then()
-            .statusCode(202)
-            .body("content.productId", is("P1"))
-            .body("content.category", is("Gaming"));
+        .when()
+        .put("/products/P1")
+        .then()
+        .statusCode(202)
+        .body("content.productId", is("P1"))
+        .body("content.category", is("Gaming"));
   }
 
   @Test
@@ -104,26 +108,17 @@ class ProductIntegrationTest {
     var token = auth.login("admin-test");
 
     given()
-            .auth().oauth2(token)
-            .contentType("application/json")
-            .body("{\"category\": \"To Be Deleted\"}")
-            .when()
-            .post("/products/P_DELETE_ME")
-            .then()
-            .statusCode(201);
+        .auth()
+        .oauth2(token)
+        .contentType("application/json")
+        .body("{\"category\": \"To Be Deleted\"}")
+        .when()
+        .post("/products/P_DELETE_ME")
+        .then()
+        .statusCode(201);
 
-    given()
-            .auth().oauth2(token)
-            .when()
-            .delete("/products/P_DELETE_ME")
-            .then()
-            .statusCode(204);
+    given().auth().oauth2(token).when().delete("/products/P_DELETE_ME").then().statusCode(204);
 
-    given()
-            .auth().oauth2(token)
-            .when()
-            .get("/products/P_DELETE_ME")
-            .then()
-            .statusCode(404);
+    given().auth().oauth2(token).when().get("/products/P_DELETE_ME").then().statusCode(404);
   }
 }
