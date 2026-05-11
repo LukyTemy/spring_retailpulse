@@ -58,9 +58,12 @@ public class ShippingDetailController {
     @ApiResponse(responseCode = "200", description = "Shipping detail found"),
     @ApiResponse(responseCode = "404", description = "Shipping detail not found")
   })
-  public ObjectResponse<ShippingDetailResponse> getShippingDetailByOrderId(@PathVariable String orderId) {
+  public ObjectResponse<ShippingDetailResponse> getShippingDetailByOrderId(
+      @PathVariable String orderId) {
     ShippingDetail shippingDetail =
-        shippingDetailService.getShippingDetailByOrderId(orderId).orElseThrow(NotFoundException::new);
+        shippingDetailService
+            .getShippingDetailByOrderId(orderId)
+            .orElseThrow(NotFoundException::new);
     return ObjectResponse.of(shippingDetail, shippingDetailMapper::toResponse);
   }
 

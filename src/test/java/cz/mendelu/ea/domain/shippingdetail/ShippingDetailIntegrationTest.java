@@ -74,10 +74,7 @@ public class ShippingDetailIntegrationTest {
             .contentType(ContentType.JSON)
             .body(
                 Map.of(
-                    "orderId", "O2",
-                    "shippingCost", 9.5,
-                    "deliveryTimeDays", 4,
-                    "returned", "Yes"))
+                    "orderId", "O2", "shippingCost", 9.5, "deliveryTimeDays", 4, "returned", "Yes"))
             .when()
             .post("/shipping-details")
             .then()

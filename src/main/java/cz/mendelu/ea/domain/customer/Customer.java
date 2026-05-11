@@ -1,12 +1,12 @@
 package cz.mendelu.ea.domain.customer;
 
 import cz.mendelu.ea.domain.order.Order;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
-import jakarta.persistence.Column;
 import jakarta.validation.constraints.NotNull;
 import java.util.ArrayList;
 import java.util.List;

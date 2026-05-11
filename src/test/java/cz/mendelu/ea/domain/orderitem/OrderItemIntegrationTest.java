@@ -63,11 +63,16 @@ public class OrderItemIntegrationTest {
             .contentType(ContentType.JSON)
             .body(
                 Map.of(
-                    "orderId", "O2",
-                    "productId", "P2",
-                    "quantity", 3,
-                    "discountApplied", 5.0,
-                    "totalAmount", 145.0))
+                    "orderId",
+                    "O2",
+                    "productId",
+                    "P2",
+                    "quantity",
+                    3,
+                    "discountApplied",
+                    5.0,
+                    "totalAmount",
+                    145.0))
             .when()
             .post("/order-items")
             .then()

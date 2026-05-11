@@ -57,8 +57,7 @@ class ProductIntegrationTest {
   void testCreateProduct() {
     given()
         .contentType("application/json")
-        .body(
-            """
+        .body("""
             {
               "category": "Books"
             }
@@ -75,8 +74,7 @@ class ProductIntegrationTest {
   void testUpdateProduct() {
     given()
         .contentType("application/json")
-        .body(
-            """
+        .body("""
             {
               "category": "Gaming"
             }

@@ -30,7 +30,8 @@ public class AnalyticsController {
   @ApiResponses({@ApiResponse(responseCode = "200", description = "Profitability computed")})
   public ObjectResponse<RegionalProfitabilityResponse> getRegionalProfitability(
       @PathVariable String region) {
-    return ObjectResponse.of(analyticsService.calculateRegionalProfitability(region), response -> response);
+    return ObjectResponse.of(
+        analyticsService.calculateRegionalProfitability(region), response -> response);
   }
 
   @GetMapping(value = "/top-customers", produces = "application/json")

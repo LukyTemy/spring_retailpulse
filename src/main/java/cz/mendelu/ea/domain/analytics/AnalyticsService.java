@@ -63,7 +63,8 @@ public class AnalyticsService {
   public List<CustomerTierResponse> getTopCustomers() {
     List<CustomerTierResponse> goldCustomers = new ArrayList<>();
     for (Customer customer : toList(customerRepository.findAll())) {
-      List<Order> orders = toList(orderRepository.findByCustomer_CustomerId(customer.getCustomerId()));
+      List<Order> orders =
+          toList(orderRepository.findByCustomer_CustomerId(customer.getCustomerId()));
       int orderCount = orders.size();
       double totalSpent = 0.0;
       for (Order order : orders) {
@@ -73,7 +74,8 @@ public class AnalyticsService {
       String tier = resolveTier(orderCount, totalSpent);
       if ("Gold".equals(tier)) {
         goldCustomers.add(
-            new CustomerTierResponse(customer.getCustomerId(), tier, orderCount, round(totalSpent)));
+            new CustomerTierResponse(
+                customer.getCustomerId(), tier, orderCount, round(totalSpent)));
       }
     }
 
@@ -104,7 +106,8 @@ public class AnalyticsService {
           new CategoryPerformanceResponse(
               entry.getKey(), itemCount, round(avgLoss), round(totalLoss)));
     }
-    responses.sort(Comparator.comparingDouble(CategoryPerformanceResponse::getTotalRevenueLoss).reversed());
+    responses.sort(
+        Comparator.comparingDouble(CategoryPerformanceResponse::getTotalRevenueLoss).reversed());
     return responses;
   }
 
@@ -133,7 +136,8 @@ public class AnalyticsService {
       }
 
       double average = weightTotal == 0.0 ? 0.0 : weightedSum / weightTotal;
-      responses.add(new DeliveryReportResponse(entry.getKey(), usableCount, outliers, round(average)));
+      responses.add(
+          new DeliveryReportResponse(entry.getKey(), usableCount, outliers, round(average)));
     }
 
     responses.sort(Comparator.comparing(DeliveryReportResponse::getRegion));
@@ -153,7 +157,8 @@ public class AnalyticsService {
     List<RiskAssessmentResponse> responses = new ArrayList<>();
     for (RiskCounter counter : counters.values()) {
       double returnRate = counter.total == 0 ? 0.0 : (double) counter.returned / counter.total;
-      double riskScore = returnRate * ageWeight(counter.ageGroup) * categoryWeight(counter.category);
+      double riskScore =
+          returnRate * ageWeight(counter.ageGroup) * categoryWeight(counter.category);
       responses.add(
           new RiskAssessmentResponse(
               counter.ageGroup,
@@ -219,7 +224,8 @@ public class AnalyticsService {
 
     final double alpha = 0.35;
     double ema = monthlyTotals.get(months.get(0));
-    responses.add(new SeasonalTrendResponse(months.get(0).toString(), round(ema), round(ema), false));
+    responses.add(
+        new SeasonalTrendResponse(months.get(0).toString(), round(ema), round(ema), false));
 
     for (int i = 1; i < months.size(); i++) {
       YearMonth month = months.get(i);
