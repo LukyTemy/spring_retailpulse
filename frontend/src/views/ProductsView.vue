@@ -54,6 +54,14 @@
       @close="isModalOpen = false" 
       @save="handleSave"
     />
+
+    <ConfirmModal
+      :isOpen="isDeleteModalOpen"
+      title="Delete Product"
+      :message="`Are you sure you want to permanently delete product ${idToDelete}? All associated data will be removed.`"
+      @cancel="cancelDelete"
+      @confirm="executeDelete"
+    />
   </div>
 </template>
 
@@ -61,11 +69,14 @@
 import { ref, onMounted } from 'vue'
 import api from '../api'
 import ProductModal from '../components/ProductModal.vue'
+import ConfirmModal from '../components/ConfirmModal.vue'
 
 const products = ref([])
 const isLoading = ref(true)
 const isModalOpen = ref(false)
+const isDeleteModalOpen = ref(false)
 const selectedProduct = ref(null)
+const idToDelete = ref(null)
 
 const fetchProducts = async () => {
   isLoading.value = true
@@ -98,18 +109,28 @@ const handleSave = async (formData, isEdit) => {
     }
     await fetchProducts()
   } catch (error) {
-    alert("Error saving product. Check console for details.")
     console.error(error)
   }
 }
 
-const handleDelete = async (id) => {
-  if (!confirm(`Are you sure you want to delete ${id}?`)) return
+const handleDelete = (id) => {
+  idToDelete.value = id
+  isDeleteModalOpen.value = true
+}
+
+const cancelDelete = () => {
+  isDeleteModalOpen.value = false
+  idToDelete.value = null
+}
+
+const executeDelete = async () => {
   try {
-    await api.delete(`/products/${id}`)
+    await api.delete(`/products/${idToDelete.value}`)
     await fetchProducts()
   } catch (error) {
     console.error(error)
+  } finally {
+    cancelDelete()
   }
 }
 
