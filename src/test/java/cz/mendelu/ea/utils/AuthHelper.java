@@ -1,11 +1,8 @@
-/*
 package cz.mendelu.ea.utils;
 
 import static io.restassured.RestAssured.given;
 
-import cz.mendelu.ea.domain.user.UserRequest;
 import io.restassured.http.ContentType;
-import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -19,9 +16,6 @@ public class AuthHelper {
   private String tokenUri;
 
   public String login(String username, String password) {
-    // call token endpoint using http request and get token
-    var userRequest = new UserRequest("John Doe", "johndoe", List.of(1L, 2L, 999L));
-
     return given()
         .contentType(ContentType.URLENC)
         .formParam("username", username)
@@ -40,4 +34,3 @@ public class AuthHelper {
     return login(username, "123");
   }
 }
-*/
