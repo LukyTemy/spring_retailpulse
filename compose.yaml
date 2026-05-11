@@ -36,9 +36,11 @@ services:
       KC_HOSTNAME_PORT: 8091
       KC_HOSTNAME_STRICT: "false"
       KC_HTTP_ENABLED: "true"
-    command: start-dev
+    command: start-dev --import-realm
     ports:
       - "8091:8080"
+    volumes:
+      - ./keycloak-config/realm-export.json:/opt/keycloak/data/import/realm.json:ro
     depends_on:
       postgres:
         condition: service_healthy
