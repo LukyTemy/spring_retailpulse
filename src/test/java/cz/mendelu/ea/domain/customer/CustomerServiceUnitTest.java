@@ -1,0 +1,68 @@
+package cz.mendelu.ea.domain.customer;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
+
+class CustomerServiceUnitTest {
+
+  private final CustomerRepository repository = Mockito.mock(CustomerRepository.class);
+  private final CustomerService service = new CustomerService(repository);
+
+  @Test
+  void getAllCustomersReturnsCollectedIterable() {
+    Customer c1 = new Customer("C1", 30, "Female", "Central");
+    Customer c2 = new Customer("C2", 45, "Male", "East");
+    when(repository.findAll()).thenReturn(List.of(c1, c2));
+
+    List<Customer> result = service.getAllCustomers();
+
+    assertThat(result).containsExactly(c1, c2);
+    verify(repository).findAll();
+  }
+
+  @Test
+  void getCustomerDelegatesToRepository() {
+    Customer c1 = new Customer("C1", 30, "Female", "Central");
+    when(repository.findById("C1")).thenReturn(Optional.of(c1));
+
+    Optional<Customer> result = service.getCustomer("C1");
+
+    assertThat(result).contains(c1);
+    verify(repository).findById("C1");
+  }
+
+  @Test
+  void createCustomerSavesEntity() {
+    Customer customer = new Customer("C9", 22, "Female", "West");
+    when(repository.save(customer)).thenReturn(customer);
+
+    Customer result = service.createCustomer(customer);
+
+    assertThat(result).isSameAs(customer);
+    verify(repository).save(customer);
+  }
+
+  @Test
+  void updateCustomerSetsIdAndSavesEntity() {
+    Customer customer = new Customer("OLD", 22, "Female", "West");
+    when(repository.save(customer)).thenReturn(customer);
+
+    Customer result = service.updateCustomer("C10", customer);
+
+    assertThat(result.getCustomerId()).isEqualTo("C10");
+    verify(repository).save(customer);
+  }
+
+  @Test
+  void deleteCustomerDelegatesToRepository() {
+    service.deleteCustomer("C11");
+
+    verify(repository).deleteById("C11");
+  }
+}

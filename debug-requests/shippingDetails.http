@@ -1,0 +1,44 @@
+@host = http://localhost:8080
+@contentType = application/json
+@token = REPLACE_WITH_BEARER_TOKEN
+
+### SHIPPING DETAILS
+
+### Get all shipping details
+GET {{host}}/shipping-details
+Authorization: Bearer {{token}}
+
+### Get shipping detail by id
+GET {{host}}/shipping-details/1
+Authorization: Bearer {{token}}
+
+### Get shipping detail by order id
+GET {{host}}/shipping-details/order/O1001
+Authorization: Bearer {{token}}
+
+### Create shipping detail
+POST {{host}}/shipping-details
+Content-Type: {{contentType}}
+Authorization: Bearer {{token}}
+
+{
+  "orderId": "O1001",
+  "shippingCost": 12.50,
+  "deliveryTimeDays": 3,
+  "returned": "No"
+}
+
+### Update shipping detail
+PUT {{host}}/shipping-details/1
+Content-Type: {{contentType}}
+Authorization: Bearer {{token}}
+
+{
+  "shippingCost": 15.00,
+  "deliveryTimeDays": 4,
+  "returned": "Yes"
+}
+
+### Delete shipping detail
+DELETE {{host}}/shipping-details/1
+Authorization: Bearer {{token}}

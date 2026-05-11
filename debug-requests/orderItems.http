@@ -1,0 +1,41 @@
+@host = http://localhost:8080
+@contentType = application/json
+@token = REPLACE_WITH_BEARER_TOKEN
+
+### ORDER ITEMS
+
+### Get all order items
+GET {{host}}/order-items
+Authorization: Bearer {{token}}
+
+### Get order item by id
+GET {{host}}/order-items/1
+Authorization: Bearer {{token}}
+
+### Create order item
+POST {{host}}/order-items
+Content-Type: {{contentType}}
+Authorization: Bearer {{token}}
+
+{
+  "orderId": "O1001",
+  "productId": "P3001",
+  "quantity": 2,
+  "discountApplied": 15.00,
+  "totalAmount": 320.00
+}
+
+### Update order item
+PUT {{host}}/order-items/1
+Content-Type: {{contentType}}
+Authorization: Bearer {{token}}
+
+{
+  "quantity": 3,
+  "discountApplied": 20.00,
+  "totalAmount": 450.00
+}
+
+### Delete order item
+DELETE {{host}}/order-items/1
+Authorization: Bearer {{token}}

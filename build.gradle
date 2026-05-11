@@ -71,6 +71,7 @@ dependencies {
 
 	// testing
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
+	testImplementation 'org.springframework.security:spring-security-test'
 	testImplementation 'io.rest-assured:rest-assured'
 	testImplementation 'io.rest-assured:spring-mock-mvc'
 	testImplementation 'org.junit.jupiter:junit-jupiter-engine'
@@ -86,7 +87,6 @@ dependencies {
 
 tasks.named('test') {
     useJUnitPlatform()
-    exclude '**/AnnotationStructureTest.class'
 }
 
 tasks.register('annotationCheck', Test) {

@@ -53,4 +53,62 @@ public class CustomerIntegrationTest {
         .body("content.customerId", is("C1"))
         .body("content.age", is(30));
   }
+
+  @Test
+  public void testGetCustomerById_NotFound() {
+    given().when().get("/customers/UNKNOWN").then().statusCode(404);
+  }
+
+  @Test
+  public void testCreateCustomer_MissingAge_BadRequest() {
+    given()
+        .contentType("application/json")
+        .body(
+            """
+            {
+              "gender": "Female",
+              "region": "West"
+            }
+            """)
+        .when()
+        .post("/customers/C3")
+        .then()
+        .statusCode(400);
+  }
+
+  @Test
+  public void testCreateCustomer_NullGender_BadRequest() {
+    given()
+        .contentType("application/json")
+        .body(
+            """
+            {
+              "age": 29,
+              "gender": null,
+              "region": "West"
+            }
+            """)
+        .when()
+        .post("/customers/C3")
+        .then()
+        .statusCode(400);
+  }
+
+  @Test
+  public void testUpdateCustomer_NullRegion_BadRequest() {
+    given()
+        .contentType("application/json")
+        .body(
+            """
+            {
+              "age": 30,
+              "gender": "Female",
+              "region": null
+            }
+            """)
+        .when()
+        .put("/customers/C1")
+        .then()
+        .statusCode(400);
+  }
 }

@@ -3,8 +3,10 @@ package cz.mendelu.ea;
 import static org.junit.jupiter.api.Assertions.fail;
 
 import java.lang.annotation.Annotation;
+import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -31,11 +33,14 @@ public class AnnotationStructureTest {
       String className = reader.getClassMetadata().getClassName();
       if (className.contains("$")) continue;
       Class<?> cls = Class.forName(className);
-      String pkg = cls.getPackage() == null ? "" : cls.getPackage().getName();
+      String simpleName = cls.getSimpleName();
+      Set<String> annNames = getAnnotationNames(cls.getAnnotations());
 
       // Controllers
-      if (pkg.contains(".controller.")) {
-        Set<String> annNames = getAnnotationNames(cls.getAnnotations());
+      boolean isController =
+          annNames.contains("org.springframework.web.bind.annotation.RestController")
+              || simpleName.endsWith("Controller");
+      if (isController) {
         if (!annNames.contains("org.springframework.web.bind.annotation.RestController")) {
           violations.add(cls.getName() + ": missing @RestController");
         }
@@ -86,37 +91,37 @@ public class AnnotationStructureTest {
       }
 
       // Services
-      if (pkg.contains(".service.")) {
-        Set<String> annNames = getAnnotationNames(cls.getAnnotations());
+      boolean isService = simpleName.endsWith("Service");
+      if (isService) {
         if (!annNames.contains("org.springframework.stereotype.Service")) {
           violations.add(cls.getName() + ": missing @Service");
         }
       }
 
       // Entities / models and field checks
-      Set<String> annNames = getAnnotationNames(cls.getAnnotations());
-      boolean looksLikeEntity =
-          annNames.contains("javax.persistence.Entity") || pkg.contains(".domain.");
-      if (looksLikeEntity) {
-        if (annNames.contains("javax.persistence.Entity")) {
-          if (!annNames.contains("javax.persistence.Table")) {
-            violations.add(cls.getName() + ": @Entity missing @Table");
-          }
-          if (!annNames.contains("lombok.Data")) {
-            violations.add(cls.getName() + ": missing @Data (lombok)");
-          }
-          if (!(annNames.contains("lombok.AllArgsConstructor")
-              || annNames.contains("lombok.NoArgsConstructor"))) {
-            violations.add(cls.getName() + ": missing @AllArgsConstructor or @NoArgsConstructor");
-          }
+      boolean isEntity = annNames.contains("jakarta.persistence.Entity");
+      if (isEntity) {
+        if (!annNames.contains("jakarta.persistence.Table")) {
+          violations.add(cls.getName() + ": @Entity missing @Table");
+        }
+
+        if (!hasNoArgsConstructor(cls)) {
+          violations.add(cls.getName() + ": missing no-args constructor");
         }
 
         if (!cls.isInterface() && !java.lang.reflect.Modifier.isAbstract(cls.getModifiers())) {
           Field[] fields = cls.getDeclaredFields();
           for (Field f : fields) {
             if (f.isSynthetic()) continue;
+            if (Modifier.isStatic(f.getModifiers())) continue;
             if (f.getAnnotations().length == 0) {
               violations.add(cls.getName() + "." + f.getName() + ": field has no annotations");
+            }
+            if (!hasGetter(cls, f)) {
+              violations.add(cls.getName() + "." + f.getName() + ": missing getter");
+            }
+            if (!hasSetter(cls, f)) {
+              violations.add(cls.getName() + "." + f.getName() + ": missing setter");
             }
           }
         }
@@ -137,5 +142,48 @@ public class AnnotationStructureTest {
       s.add(a.annotationType().getName());
     }
     return s;
+  }
+
+  private boolean hasNoArgsConstructor(Class<?> cls) {
+    try {
+      Constructor<?> c = cls.getDeclaredConstructor();
+      return Modifier.isPublic(c.getModifiers()) || Modifier.isProtected(c.getModifiers());
+    } catch (NoSuchMethodException e) {
+      return false;
+    }
+  }
+
+  private boolean hasGetter(Class<?> cls, Field field) {
+    String suffix = capitalize(field.getName());
+    String getter = "get" + suffix;
+    try {
+      cls.getMethod(getter);
+      return true;
+    } catch (NoSuchMethodException e) {
+      if (field.getType().equals(boolean.class) || field.getType().equals(Boolean.class)) {
+        try {
+          cls.getMethod("is" + suffix);
+          return true;
+        } catch (NoSuchMethodException ignored) {
+          return false;
+        }
+      }
+      return false;
+    }
+  }
+
+  private boolean hasSetter(Class<?> cls, Field field) {
+    String setter = "set" + capitalize(field.getName());
+    try {
+      cls.getMethod(setter, field.getType());
+      return true;
+    } catch (NoSuchMethodException e) {
+      return false;
+    }
+  }
+
+  private String capitalize(String input) {
+    if (input == null || input.isEmpty()) return input;
+    return Character.toUpperCase(input.charAt(0)) + input.substring(1);
   }
 }
