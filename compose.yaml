@@ -19,8 +19,6 @@ services:
     networks:
       - backend
 
-
-
   keycloak:
     image: quay.io/keycloak/keycloak:24.0
     environment:
@@ -41,8 +39,6 @@ services:
     networks:
       - backend
 
-
-
   app:
     build: .
     environment:
@@ -60,12 +56,24 @@ services:
     networks:
       - backend
 
-
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:80"
+    environment:
+      - VITE_API_URL=http://localhost:8080
+      - VITE_KEYCLOAK_URL=http://localhost:8091
+      - VITE_KEYCLOAK_REALM=EA
+      - VITE_KEYCLOAK_CLIENT_ID=spring-app-client
+    networks:
+      - backend
+    depends_on:
+      - app
 
 volumes:
   postgres_data:
-
-
 
 networks:
   backend:
