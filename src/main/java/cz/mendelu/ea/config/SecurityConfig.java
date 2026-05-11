@@ -1,27 +1,28 @@
 package cz.mendelu.ea.config;
 
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.stream.Collectors;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.convert.converter.Converter;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.config.annotation.web.configurers.oauth2.server.resource.OAuth2ResourceServerConfigurer;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
-/**
- * OAuth resource configuration.
- *
- * @author Josh Cummings
- */
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity
 public class SecurityConfig {
 
   private final PrincipalFactory principalFactory;
@@ -32,28 +33,61 @@ public class SecurityConfig {
 
   @Bean
   public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-    http.authorizeHttpRequests(
+    http.cors(Customizer.withDefaults())
+        .authorizeHttpRequests(
             (authorize) ->
                 authorize
-                    .requestMatchers(HttpMethod.GET, "/users/**")
+                    .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html")
+                    .permitAll()
+                    .requestMatchers("/api/v1/analytics/**")
                     .hasAnyRole("SUPERADMIN", "OFFICER")
-                    .requestMatchers(HttpMethod.POST, "/users")
-                    .hasAnyRole("SUPERADMIN")
+                    .requestMatchers("/users/**")
+                    .hasRole("SUPERADMIN")
+                    .requestMatchers(HttpMethod.GET, "/products/**")
+                    .hasAnyRole("SUPERADMIN", "OFFICER")
+                    .requestMatchers("/products/**")
+                    .hasRole("SUPERADMIN")
+                    .requestMatchers(HttpMethod.GET, "/orders/**", "/order-items/**")
+                    .hasAnyRole("SUPERADMIN", "OFFICER")
+                    .requestMatchers("/orders/**", "/order-items/**")
+                    .hasRole("SUPERADMIN")
+                    .requestMatchers(HttpMethod.GET, "/customers/**")
+                    .hasAnyRole("SUPERADMIN", "OFFICER")
+                    .requestMatchers("/customers/**")
+                    .hasRole("SUPERADMIN")
+                    .requestMatchers(HttpMethod.GET, "/shipping-details/**")
+                    .hasAnyRole("SUPERADMIN", "OFFICER")
+                    .requestMatchers("/shipping-details/**")
+                    .hasRole("SUPERADMIN")
                     .anyRequest()
-                    .permitAll())
-        .csrf(csrf -> csrf.ignoringRequestMatchers("/**"))
-        .oauth2ResourceServer(OAuth2ResourceServerConfigurer::jwt);
+                    .authenticated())
+        .csrf(csrf -> csrf.disable())
+        .oauth2ResourceServer(
+            oauth2 ->
+                oauth2.jwt(
+                    jwt ->
+                        jwt.jwtAuthenticationConverter(jwtAuthenticationConverterForKeycloak())));
+
     return http.build();
+  }
+
+  @Bean
+  public CorsConfigurationSource corsConfigurationSource() {
+    CorsConfiguration configuration = new CorsConfiguration();
+    configuration.setAllowedOrigins(Arrays.asList("http://localhost:3000"));
+    configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+    configuration.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type"));
+    UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+    source.registerCorsConfiguration("/**", configuration);
+    return source;
   }
 
   @Bean
   public JwtAuthenticationConverter jwtAuthenticationConverterForKeycloak() {
     Converter<Jwt, Collection<GrantedAuthority>> jwtGrantedAuthoritiesConverter =
         jwt -> {
-          System.out.println(
-              "jwtGrantedAuthoritiesConverter = " + principalFactory.of(jwt).getRoles());
           return principalFactory.of(jwt).getRoles().stream()
-              .map(SimpleGrantedAuthority::new)
+              .map(role -> new SimpleGrantedAuthority("ROLE_" + role))
               .collect(Collectors.toList());
         };
     JwtAuthenticationConverter jwtAuthenticationConverter = new JwtAuthenticationConverter();

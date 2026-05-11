@@ -1,5 +1,8 @@
-module.exports = {
-  content: ["./index.html", "./src/**/*.{vue,js,ts,jsx,tsx}"],
+export default {
+  content: [
+    "./index.html",
+    "./src/**/*.{vue,js,ts,jsx,tsx}",
+  ],
   theme: {
     extend: {
       colors: {
@@ -11,9 +14,16 @@ module.exports = {
         'surface-elevated': '#1a1f24',
         'surface-soft': '#20262c',
         hairline: '#2d343c',
+        'hairline-strong': '#414b55',
         'on-dark': '#ffffff',
         'on-dark-soft': '#b8c0c7',
+        body: '#d8dee4',
+        muted: '#8c96a0',
+        ink: '#0b0d0f',
         'on-primary': '#111111',
+        success: '#22c55e',
+        warning: '#f59e0b',
+        error: '#ef4444',
       },
       borderRadius: {
         'xs': '6px',

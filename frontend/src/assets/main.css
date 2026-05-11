@@ -2,6 +2,17 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  html, body {
+    @apply bg-canvas text-body;
+    color: #d8dee4;
+  }
+  
+  table, th, td, p, span, div {
+    color: inherit;
+  }
+}
+
 html, body, #app {
   height: 100%;
   margin: 0;

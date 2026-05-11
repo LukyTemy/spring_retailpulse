@@ -45,7 +45,9 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/postgres
       SPRING_DATASOURCE_USERNAME: postgres
       SPRING_DATASOURCE_PASSWORD: 123
-      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://keycloak:8080/realms/EA
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8091/realms/EA
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/EA/protocol/openid-connect/certs
+      KEYCLOAK_CLIENT_ID: ea-client
     ports:
       - "8080:8080"
     depends_on:
@@ -60,13 +62,18 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      target: build-stage
     ports:
-      - "3000:80"
+      - "3000:3000"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
     environment:
       - VITE_API_URL=http://localhost:8080
       - VITE_KEYCLOAK_URL=http://localhost:8091
       - VITE_KEYCLOAK_REALM=EA
-      - VITE_KEYCLOAK_CLIENT_ID=spring-app-client
+      - VITE_KEYCLOAK_CLIENT_ID=ea-client
+    command: npm run dev
     networks:
       - backend
     depends_on:
