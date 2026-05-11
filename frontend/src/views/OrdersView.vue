@@ -2,7 +2,7 @@
   <div class="space-y-8">
     <div class="flex justify-between items-center">
       <div>
-        <h1 class="text-on-dark text-[40px] font-bold tracking-tight leading-[1.1] uppercase">Orders</h1>
+        <h1 class="text-on-dark text-[28px] md:text-[40px] font-bold tracking-tight leading-tight uppercase">Orders</h1>
         <p class="text-muted text-[16px] mt-2">Showing latest transactions from {{ totalCount }} total records.</p>
       </div>
       <button @click="fetchOrders" :disabled="isLoading" class="bg-surface-elevated text-on-dark border border-hairline h-[52px] px-7 rounded-md font-bold text-[15px] hover:border-primary transition-colors">
@@ -10,8 +10,8 @@
       </button>
     </div>
 
-    <div class="bg-surface-elevated rounded-lg shadow-soft border border-hairline overflow-hidden">
-      <table class="w-full text-left border-collapse">
+    <div class="bg-surface-elevated rounded-lg shadow-soft border border-hairline overflow-x-auto">
+      <table class="w-full text-left border-collapse min-w-[600px]">
         <thead>
           <tr class="bg-surface-dark border-b border-hairline text-muted uppercase text-[12px] tracking-wide font-bold">
             <th class="p-4">ID</th>
