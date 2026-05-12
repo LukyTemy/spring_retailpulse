@@ -3,12 +3,14 @@ package cz.mendelu.ea.domain.shippingdetail;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.is;
 
+import cz.mendelu.ea.utils.AuthHelper;
 import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.ActiveProfiles;
@@ -22,6 +24,8 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 @Sql("/test-data/base-data.sql")
 public class ShippingDetailIntegrationTest {
 
+  @Autowired private AuthHelper auth;
+
   private static final String BASE_URI = "http://localhost";
 
   @LocalServerPort private int port;
@@ -34,7 +38,10 @@ public class ShippingDetailIntegrationTest {
 
   @Test
   public void testGetAllShippingDetails() {
+    var token = auth.login("admin-test");
     given()
+        .auth()
+        .oauth2(token)
         .when()
         .get("/shipping-details")
         .then()
@@ -46,7 +53,10 @@ public class ShippingDetailIntegrationTest {
 
   @Test
   public void testGetShippingDetailById() {
+    var token = auth.login("admin-test");
     given()
+        .auth()
+        .oauth2(token)
         .when()
         .get("/shipping-details/1")
         .then()
@@ -58,7 +68,10 @@ public class ShippingDetailIntegrationTest {
 
   @Test
   public void testGetShippingDetailByOrderId() {
+    var token = auth.login("admin-test");
     given()
+        .auth()
+        .oauth2(token)
         .when()
         .get("/shipping-details/order/O1")
         .then()
@@ -69,8 +82,11 @@ public class ShippingDetailIntegrationTest {
 
   @Test
   public void testCreateShippingDetail() {
+    var token = auth.login("admin-test");
     int id =
         given()
+            .auth()
+            .oauth2(token)
             .contentType(ContentType.JSON)
             .body(
                 Map.of(
@@ -83,6 +99,8 @@ public class ShippingDetailIntegrationTest {
             .path("content.shippingDetailId");
 
     given()
+        .auth()
+        .oauth2(token)
         .when()
         .get("/shipping-details/" + id)
         .then()
@@ -94,16 +112,19 @@ public class ShippingDetailIntegrationTest {
 
   @Test
   public void testCreateShippingDetail_MissingReturned_BadRequest() {
+    var token = auth.login("admin-test");
     given()
+        .auth()
+        .oauth2(token)
         .contentType(ContentType.JSON)
         .body(
             """
-            {
-              "orderId": "O2",
-              "shippingCost": 9.5,
-              "deliveryTimeDays": 4
-            }
-            """)
+                    {
+                      "orderId": "O2",
+                      "shippingCost": 9.5,
+                      "deliveryTimeDays": 4
+                    }
+                    """)
         .when()
         .post("/shipping-details")
         .then()
@@ -112,17 +133,20 @@ public class ShippingDetailIntegrationTest {
 
   @Test
   public void testCreateShippingDetail_NullOrderId_BadRequest() {
+    var token = auth.login("admin-test");
     given()
+        .auth()
+        .oauth2(token)
         .contentType(ContentType.JSON)
         .body(
             """
-            {
-              "orderId": null,
-              "shippingCost": 9.5,
-              "deliveryTimeDays": 4,
-              "returned": "No"
-            }
-            """)
+                    {
+                      "orderId": null,
+                      "shippingCost": 9.5,
+                      "deliveryTimeDays": 4,
+                      "returned": "No"
+                    }
+                    """)
         .when()
         .post("/shipping-details")
         .then()
@@ -131,17 +155,20 @@ public class ShippingDetailIntegrationTest {
 
   @Test
   public void testUpdateShippingDetail_NullShippingCost_BadRequest() {
+    var token = auth.login("admin-test");
     given()
+        .auth()
+        .oauth2(token)
         .contentType(ContentType.JSON)
         .body(
             """
-            {
-              "orderId": "O1",
-              "shippingCost": null,
-              "deliveryTimeDays": 3,
-              "returned": "No"
-            }
-            """)
+                    {
+                      "orderId": "O1",
+                      "shippingCost": null,
+                      "deliveryTimeDays": 3,
+                      "returned": "No"
+                    }
+                    """)
         .when()
         .put("/shipping-details/1")
         .then()
