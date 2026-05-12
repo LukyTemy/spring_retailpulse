@@ -34,14 +34,29 @@ public class AnalyticsService {
     this.customerRepository = customerRepository;
   }
 
-  public RegionalProfitabilityResponse calculateRegionalProfitability(String region) {
+  public List<String> getAvailableRegions() {
+    return toList(customerRepository.findAll()).stream()
+        .map(Customer::getRegion)
+        .filter(r -> r != null && !r.trim().isEmpty())
+        .distinct()
+        .sorted()
+        .toList();
+  }
+
+  public RegionalProfitabilityResponse calculateRegionalProfitability(
+      String region, LocalDate startDate, LocalDate endDate) {
     List<Order> orders = toList(orderRepository.findByCustomer_Region(region));
     double revenue = 0.0;
     double shipping = 0.0;
     double returnedLoss = 0.0;
     double net = 0.0;
+    int count = 0;
 
     for (Order order : orders) {
+      if (!matchesFilters(order, null, startDate, endDate)) {
+        continue;
+      }
+      count++;
       revenue += order.getTotalAmount();
       shipping += order.getShippingCost();
 
@@ -57,18 +72,26 @@ public class AnalyticsService {
     }
 
     return new RegionalProfitabilityResponse(
-        region, orders.size(), round(revenue), round(shipping), round(returnedLoss), round(net));
+        region, count, round(revenue), round(shipping), round(returnedLoss), round(net));
   }
 
-  public List<CustomerTierResponse> getTopCustomers() {
+  public List<CustomerTierResponse> getTopCustomers(
+      String region, LocalDate startDate, LocalDate endDate) {
     List<CustomerTierResponse> goldCustomers = new ArrayList<>();
     for (Customer customer : toList(customerRepository.findAll())) {
+      if (region != null && !region.isEmpty() && !region.equalsIgnoreCase(customer.getRegion())) {
+        continue;
+      }
       List<Order> orders =
           toList(orderRepository.findByCustomer_CustomerId(customer.getCustomerId()));
-      int orderCount = orders.size();
+      int orderCount = 0;
       double totalSpent = 0.0;
+
       for (Order order : orders) {
-        totalSpent += order.getTotalAmount();
+        if (matchesFilters(order, null, startDate, endDate)) {
+          orderCount++;
+          totalSpent += order.getTotalAmount();
+        }
       }
 
       String tier = resolveTier(orderCount, totalSpent);
@@ -83,10 +106,12 @@ public class AnalyticsService {
     return goldCustomers;
   }
 
-  public List<CategoryPerformanceResponse> getCategoryPerformance() {
+  public List<CategoryPerformanceResponse> getCategoryPerformance(
+      String region, LocalDate startDate, LocalDate endDate) {
     Map<String, double[]> stats = new HashMap<>();
     for (OrderItem item : toList(orderItemRepository.findAll())) {
-      if (item.getProduct() != null) {
+      if (item.getProduct() != null
+          && matchesFilters(item.getOrder(), region, startDate, endDate)) {
         String category = item.getProduct().getCategory();
         stats.putIfAbsent(category, new double[] {0.0, 0.0});
 
@@ -113,10 +138,13 @@ public class AnalyticsService {
     return responses;
   }
 
-  public List<DeliveryReportResponse> getDeliveryReport() {
+  public List<DeliveryReportResponse> getDeliveryReport(
+      String regionFilter, LocalDate startDate, LocalDate endDate) {
     Map<String, List<WeightedDelivery>> groupedByRegion = new HashMap<>();
     for (ShippingDetail detail : toList(shippingDetailRepository.findAll())) {
-      if (detail.getOrder() != null && detail.getOrder().getCustomer() != null) {
+      if (detail.getOrder() != null
+          && detail.getOrder().getCustomer() != null
+          && matchesFilters(detail.getOrder(), regionFilter, startDate, endDate)) {
         String region = detail.getOrder().getCustomer().getRegion();
         groupedByRegion.putIfAbsent(region, new ArrayList<>());
         double weight = Math.max(detail.getOrder().getTotalAmount(), 1.0);
@@ -148,10 +176,13 @@ public class AnalyticsService {
     return responses;
   }
 
-  public List<RiskAssessmentResponse> getRiskAssessment() {
+  public List<RiskAssessmentResponse> getRiskAssessment(
+      String region, LocalDate startDate, LocalDate endDate) {
     Map<String, RiskCounter> counters = new HashMap<>();
     for (Order order : toList(orderRepository.findAll())) {
-      if (order.getProduct() != null && order.getCustomer() != null) {
+      if (order.getProduct() != null
+          && order.getCustomer() != null
+          && matchesFilters(order, region, startDate, endDate)) {
         String ageGroup = toAgeGroup(order.getCustomer().getAge());
         String category = order.getProduct().getCategory();
         String key = ageGroup + "|" + category;
@@ -217,11 +248,14 @@ public class AnalyticsService {
         round(clv));
   }
 
-  public List<SeasonalTrendResponse> getSeasonalTrends() {
+  public List<SeasonalTrendResponse> getSeasonalTrends(
+      String region, LocalDate startDate, LocalDate endDate) {
     Map<YearMonth, Double> monthlyTotals = new TreeMap<>();
 
     for (OrderItem orderItem : toList(orderItemRepository.findAll())) {
-      if (orderItem.getOrder() != null && orderItem.getOrder().getOrderDate() != null) {
+      if (orderItem.getOrder() != null
+          && orderItem.getOrder().getOrderDate() != null
+          && matchesFilters(orderItem.getOrder(), region, startDate, endDate)) {
         YearMonth month = YearMonth.from(orderItem.getOrder().getOrderDate());
         monthlyTotals.put(
             month, monthlyTotals.getOrDefault(month, 0.0) + orderItem.getTotalAmount());
@@ -255,6 +289,26 @@ public class AnalyticsService {
     }
 
     return responses;
+  }
+
+  private boolean matchesFilters(
+      Order order, String region, LocalDate startDate, LocalDate endDate) {
+    if (order == null) return false;
+    if (region != null && !region.isEmpty() && !region.equalsIgnoreCase("All")) {
+      if (order.getCustomer() == null
+          || !region.equalsIgnoreCase(order.getCustomer().getRegion())) {
+        return false;
+      }
+    }
+    if (startDate != null
+        && order.getOrderDate() != null
+        && order.getOrderDate().isBefore(startDate)) {
+      return false;
+    }
+    if (endDate != null && order.getOrderDate() != null && order.getOrderDate().isAfter(endDate)) {
+      return false;
+    }
+    return true;
   }
 
   private String resolveTier(int orderCount, double totalSpent) {
