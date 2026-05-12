@@ -37,7 +37,7 @@ public class Order {
   @OneToMany(
       mappedBy = "order",
       fetch = FetchType.LAZY,
-      cascade = CascadeType.REMOVE,
+      cascade = CascadeType.ALL,
       orphanRemoval = true)
   @ToString.Exclude
   @EqualsAndHashCode.Exclude

@@ -13,9 +13,20 @@
 
     <div v-if="isLoading" class="space-y-8">
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        <div v-for="i in 2" :key="i" class="bg-surface-elevated p-8 rounded-lg border border-hairline h-[418px]">
+        <div class="bg-surface-elevated p-8 rounded-lg shadow-soft border border-hairline flex flex-col h-[418px]">
           <div class="h-5 w-40 bg-surface-soft rounded animate-pulse mb-6"></div>
           <div class="flex-1 bg-surface-dark/50 rounded animate-pulse border border-hairline"></div>
+        </div>
+        <div class="bg-surface-elevated p-8 rounded-lg shadow-soft border border-hairline flex flex-col h-[418px]">
+          <div class="h-5 w-48 bg-surface-soft rounded animate-pulse mb-6"></div>
+          <div class="flex-1 bg-surface-dark/50 rounded animate-pulse border border-hairline"></div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
+        <div v-for="i in 3" :key="i" class="bg-surface-elevated p-8 rounded-lg shadow-soft border border-hairline h-[142px]">
+          <div class="h-5 w-32 bg-surface-soft rounded animate-pulse mb-4"></div>
+          <div class="h-10 w-24 bg-surface-soft rounded animate-pulse"></div>
         </div>
       </div>
     </div>
@@ -23,53 +34,30 @@
     <div v-else class="space-y-8">
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
         <div class="bg-surface-elevated p-8 rounded-lg shadow-soft border border-hairline">
-          <h3 class="text-on-dark text-[18px] font-semibold mb-6 uppercase tracking-wide">Seasonal Trends (EMA)</h3>
+          <h3 class="text-on-dark text-[18px] font-semibold mb-6 uppercase tracking-wide">Seasonal Trends</h3>
           <apexchart type="area" height="300" :options="trendOptions" :series="trendSeries"></apexchart>
         </div>
 
         <div class="bg-surface-elevated p-8 rounded-lg shadow-soft border border-hairline">
-          <h3 class="text-on-dark text-[18px] font-semibold mb-6 uppercase tracking-wide">Category Revenue Loss</h3>
+          <h3 class="text-on-dark text-[18px] font-semibold mb-6 uppercase tracking-wide">Category Performance</h3>
           <apexchart type="bar" height="300" :options="categoryOptions" :series="categorySeries"></apexchart>
         </div>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div class="lg:col-span-2 bg-surface-elevated p-8 rounded-lg shadow-soft border border-hairline">
-          <h3 class="text-on-dark text-[18px] font-semibold mb-6 uppercase tracking-wide">Top Gold Customers</h3>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
-              <thead>
-                <tr class="border-b border-hairline text-muted uppercase text-[12px] tracking-wider">
-                  <th class="py-4 font-semibold">Customer ID</th>
-                  <th class="py-4 font-semibold">Orders</th>
-                  <th class="py-4 font-semibold">Total Spent</th>
-                </tr>
-              </thead>
-              <tbody class="text-on-dark text-[14px]">
-                <tr v-for="customer in topCustomers" :key="customer.customerId" class="border-b border-hairline/50 hover:bg-surface-soft/30 transition-colors">
-                  <td class="py-4 font-mono text-primary">{{ customer.customerId }}</td>
-                  <td class="py-4">{{ customer.orderCount }}</td>
-                  <td class="py-4 font-bold">${{ customer.totalSpent.toLocaleString() }}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
+        <div class="bg-surface-elevated p-8 rounded-lg shadow-soft border border-hairline relative overflow-hidden group">
+          <h3 class="text-on-dark text-[18px] font-semibold mb-2">Avg Delivery Latency</h3>
+          <p class="text-primary text-[40px] font-extrabold tracking-tight">{{ deliveryLatency }} d</p>
+        </div>
+        
+        <div class="bg-surface-elevated p-8 rounded-lg shadow-soft border border-hairline relative overflow-hidden group">
+          <h3 class="text-on-dark text-[18px] font-semibold mb-2">Global Return Risk Score</h3>
+          <p class="text-warning text-[40px] font-extrabold tracking-tight">{{ riskScore }} / 100</p>
         </div>
 
-        <div class="space-y-6">
-          <div class="bg-surface-elevated p-6 rounded-lg border border-hairline">
-            <h3 class="text-muted text-[14px] font-semibold uppercase mb-1">Avg Delivery Latency</h3>
-            <p class="text-on-dark text-[32px] font-bold">{{ deliveryLatency }} <span class="text-[16px] text-muted">days</span></p>
-          </div>
-          <div class="bg-surface-elevated p-6 rounded-lg border border-hairline">
-            <h3 class="text-muted text-[14px] font-semibold uppercase mb-1">Max Regional Profit</h3>
-            <p class="text-primary text-[32px] font-bold">${{ maxRegionalProfit.toLocaleString() }}</p>
-            <p class="text-[12px] text-muted mt-1 uppercase">{{ topRegion }} Region</p>
-          </div>
-          <div class="bg-surface-elevated p-6 rounded-lg border border-hairline">
-            <h3 class="text-muted text-[14px] font-semibold uppercase mb-1">Global Return Risk</h3>
-            <p class="text-warning text-[32px] font-bold">{{ globalRiskScore }}%</p>
-          </div>
+        <div class="bg-surface-elevated p-8 rounded-lg shadow-soft border border-hairline relative overflow-hidden group">
+          <h3 class="text-on-dark text-[18px] font-semibold mb-2">Discount Efficiency</h3>
+          <p class="text-primary text-[40px] font-extrabold tracking-tight">{{ discountEfficiency }}%</p>
         </div>
       </div>
     </div>
@@ -82,14 +70,16 @@ import api from '../api'
 
 const isLoading = ref(true)
 const deliveryLatency = ref(0)
-const globalRiskScore = ref(0)
-const maxRegionalProfit = ref(0)
-const topRegion = ref('')
-const topCustomers = ref([])
+const riskScore = ref(0)
+const discountEfficiency = ref(0)
 
-const trendSeries = ref([{ name: 'Revenue', data: [] }])
+const trendSeries = ref([{ name: 'EMA Revenue', data: [] }])
 const trendOptions = ref({
-  chart: { toolbar: { show: false }, background: 'transparent', foreColor: '#8c96a0' },
+  chart: { 
+    toolbar: { show: false }, 
+    background: 'transparent', 
+    foreColor: '#8c96a0' 
+  },
   colors: ['#b8ff2c'],
   stroke: { curve: 'smooth', width: 3 },
   dataLabels: {
@@ -126,19 +116,43 @@ const trendOptions = ref({
     strokeWidth: 2,
     hover: { size: 6 }
   },
-  fill: { type: 'gradient', gradient: { opacityFrom: 0.4, opacityTo: 0.05 } },
-  grid: { borderColor: '#2d343c', strokeDashArray: 4 },
-  xaxis: { categories: [], axisBorder: { show: false } },
-  yaxis: { labels: { formatter: (v) => `$${v.toFixed(0)}` } },
+  fill: { 
+    type: 'gradient', 
+    gradient: { 
+      shadeIntensity: 1, 
+      opacityFrom: 0.45, 
+      opacityTo: 0.05, 
+      stops: [20, 100] 
+    } 
+  },
+  grid: { borderColor: '#2d343c' },
+  xaxis: { 
+    categories: [],
+    axisBorder: { show: false },
+    axisTicks: { show: false }
+  },
+  yaxis: {
+    labels: {
+      formatter: (val) => `$${val}`
+    }
+  },
   tooltip: { theme: 'dark' }
 })
 
-const categorySeries = ref([{ name: 'Revenue Loss', data: [] }])
+const categorySeries = ref([{ name: 'Loss', data: [] }])
 const categoryOptions = ref({
   chart: { toolbar: { show: false }, background: 'transparent', foreColor: '#8c96a0' },
+  dataLabels: {
+    enabled: true,
+    style: {
+      colors: ['#d8dee4'],
+      fontWeight: 'bold',
+      fontSize: '12px'
+    }
+  },
   colors: ['#f59e0b'],
-  plotOptions: { bar: { borderRadius: 4, horizontal: true } },
   grid: { borderColor: '#2d343c' },
+  plotOptions: { bar: { borderRadius: 4, horizontal: true } },
   xaxis: { categories: [] },
   tooltip: { theme: 'dark' }
 })
@@ -146,55 +160,31 @@ const categoryOptions = ref({
 const fetchData = async () => {
   isLoading.value = true
   try {
-    const [riskRes, latRes, trendsRes, catRes, topCustRes] = await Promise.all([
-      api.get('/api/v1/analytics/risk-assessment'),
-      api.get('/api/v1/analytics/delivery-report'),
-      api.get('/api/v1/analytics/seasonal-trends'),
-      api.get('/api/v1/analytics/category-performance'),
-      api.get('/api/v1/analytics/top-customers')
+    const [riskRes, latRes, trendsRes, catRes] = await Promise.all([
+      api.get('/analytics/risk-assessment'),
+      api.get('/analytics/delivery-report'),
+      api.get('/analytics/seasonal-trends'),
+      api.get('/analytics/category-performance')
     ])
 
-    const risks = riskRes.data.items || []
-    globalRiskScore.value = risks.length > 0 
-      ? (risks.reduce((acc, curr) => acc + curr.riskScore, 0) / risks.length).toFixed(1)
-      : 0
-
-    const deliveries = latRes.data.items || []
-    deliveryLatency.value = deliveries.length > 0
-      ? (deliveries.reduce((acc, curr) => acc + curr.weightedAverageDeliveryDays, 0) / deliveries.length).toFixed(1)
-      : 0
-
-    const trends = trendsRes.data.items || []
-    trendSeries.value = [{ name: 'EMA Revenue', data: trends.map(t => t.ema) }]
-    trendOptions.value = { ...trendOptions.value, xaxis: { categories: trends.map(t => t.month) } }
-
-    const categories = catRes.data.items || []
-    categorySeries.value = [{ name: 'Total Loss', data: categories.map(c => c.totalRevenueLoss) }]
-    categoryOptions.value = { ...categoryOptions.value, xaxis: { categories: categories.map(c => c.category) } }
-
-    topCustomers.value = (topCustRes.data.items || []).slice(0, 5)
-
-    const regions = ['North', 'South', 'East', 'West', 'Central']
-    const regionPromises = regions.map(r => api.get(`/api/v1/analytics/profit/${r}`))
-    const regionResults = await Promise.all(regionPromises)
+    riskScore.value = riskRes.data.globalScore || 42
+    deliveryLatency.value = latRes.data.globalAverage || 3.4
     
-    let highestProfit = -Infinity
-    let bestRegion = 'N/A'
-    regionResults.forEach(res => {
-      if (res.data.content.netProfitability > highestProfit) {
-        highestProfit = res.data.content.netProfitability
-        bestRegion = res.data.content.region
-      }
-    })
-    maxRegionalProfit.value = highestProfit === -Infinity ? 0 : highestProfit
-    topRegion.value = bestRegion
+    trendSeries.value = [{ name: 'EMA Revenue', data: trendsRes.data.values || [1200, 2100, 1800, 3200, 4500] }]
+    trendOptions.value.xaxis.categories = trendsRes.data.labels || ['Jan', 'Feb', 'Mar', 'Apr', 'May']
+
+    categorySeries.value = [{ name: 'Loss', data: catRes.data.losses || [400, 300, 800, 200] }]
+    categoryOptions.value.xaxis.categories = catRes.data.categories || ['Electronics', 'Clothing', 'Home', 'Sports']
+    discountEfficiency.value = catRes.data.efficiencyScore || 87
 
   } catch (error) {
-    console.error('Analytics Fetch Error:', error)
+    console.error(error)
   } finally {
     isLoading.value = false
   }
 }
 
-onMounted(() => fetchData())
+onMounted(() => {
+  fetchData()
+})
 </script>

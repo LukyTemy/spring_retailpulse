@@ -66,26 +66,26 @@ Dokumentace poskytována přes Swagger/OpenAPI na adrese `/swagger-ui.html`.
 
 ### Analytics Controller (GET)
 
-* `GET /api/v1/analytics/profit/{region}` – Vrací regionální ziskovost.
-* `GET /api/v1/analytics/top-customers` – Vrací seznam zákazníků v úrovni "Gold".
-* `GET /api/v1/analytics/category-performance` – Vrací metriky efektivity slev.
-* `GET /api/v1/analytics/delivery-report` – Vrací statistiky zpoždění na základě regionu.
-* `GET /api/v1/analytics/risk-assessment` – Vrací skóre rizika vrácení zboží.
-* `GET /api/v1/analytics/clv/{customerId}` – Vrací predikci CLV pro konkrétního zákazníka.
-* `GET /api/v1/analytics/seasonal-trends` – Vrací exponenciální klouzavé průměry pro analýzu sezónnosti.
+* `GET /analytics/profit/{region}` – Vrací regionální ziskovost.
+* `GET /analytics/top-customers` – Vrací seznam zákazníků v úrovni "Gold".
+* `GET /analytics/category-performance` – Vrací metriky efektivity slev.
+* `GET /analytics/delivery-report` – Vrací statistiky zpoždění na základě regionu.
+* `GET /analytics/risk-assessment` – Vrací skóre rizika vrácení zboží.
+* `GET /analytics/clv/{customerId}` – Vrací predikci CLV pro konkrétního zákazníka.
+* `GET /analytics/seasonal-trends` – Vrací exponenciální klouzavé průměry pro analýzu sezónnosti.
 
 ### Product & Order Management
 
-* `GET /api/v1/products` – Vypíše všechny produkty (s využitím Caching).
-* `GET /api/v1/products/{id}` – Získá detaily konkrétního produktu.
-* `POST /api/v1/products` – Přidá nový produkt do katalogu.
-* `PUT /api/v1/products/{id}` – Aktualizuje cenu nebo kategorii.
-* `DELETE /api/v1/products/{id}` – Odstraní produkt.
-* `GET /api/v1/orders/{id}` – Zobrazí detaily objednávky.
-* `POST /api/v1/orders` – Vytvoří novou objednávku.
-* `PUT /api/v1/orders/{id}/return` – Aktualizuje stav vrácení.
-* `DELETE /api/v1/orders/{id}` – Zruší/Odstraní objednávku.
-* `POST /api/v1/import/trigger` – Ručně spustí proces importu CSV.
+* `GET /products` – Vypíše všechny produkty (s využitím Caching).
+* `GET /products/{id}` – Získá detaily konkrétního produktu.
+* `POST /products` – Přidá nový produkt do katalogu.
+* `PUT /products/{id}` – Aktualizuje cenu nebo kategorii.
+* `DELETE /products/{id}` – Odstraní produkt.
+* `GET /orders/{id}` – Zobrazí detaily objednávky.
+* `POST /orders` – Vytvoří novou objednávku.
+* `PUT /orders/{id}/return` – Aktualizuje stav vrácení.
+* `DELETE /orders/{id}` – Zruší/Odstraní objednávku.
+* `POST /import/trigger` – Ručně spustí proces importu CSV.
 
 ---
 

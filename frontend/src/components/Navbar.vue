@@ -13,43 +13,85 @@
         <span class="text-primary font-black text-xl tracking-tighter uppercase"><span class="text-white">Retail</span>Pulse</span>
       </div>
 
-      <div class="hidden lg:flex items-center gap-8">
+      <div class="hidden lg:flex items-center gap-6">
         <router-link v-for="link in navLinks" :key="link.path" :to="link.path" class="text-sm font-bold uppercase tracking-widest hover:text-primary transition-colors" active-class="text-primary">
           {{ link.name }}
         </router-link>
-        <button @click="logout" class="bg-primary text-on-primary px-4 py-2 rounded-md font-bold text-xs uppercase shadow-glow">Sign Out</button>
+        
+        <div class="h-8 w-px bg-hairline mx-2"></div>
+        
+        <div class="flex flex-col items-end mr-2">
+          <span class="text-on-dark text-sm font-bold tracking-tight">{{ user.name }}</span>
+          <span class="text-primary text-[10px] uppercase tracking-widest font-bold">
+            {{ isAdmin ? 'Admin' : 'User' }}
+          </span>
+        </div>
+
+        <button @click="isLogoutModalOpen = true" class="bg-surface-dark border border-hairline hover:border-error/50 text-muted hover:text-error px-4 py-2 rounded-md font-bold text-xs uppercase transition-colors">
+          Sign Out
+        </button>
       </div>
     </div>
 
     <Transition name="menu-slide">
       <div v-if="isMenuOpen" class="lg:hidden absolute top-full left-0 w-full bg-surface-elevated border-b border-hairline p-6 space-y-4 shadow-elevated z-40">
+        <div class="flex flex-col mb-4 pb-4 border-b border-hairline">
+          <span class="text-on-dark text-sm font-bold tracking-tight">{{ user.name }}</span>
+          <span class="text-primary text-[10px] uppercase tracking-widest font-bold">
+            {{ isAdmin ? 'Admin' : 'User' }}
+          </span>
+        </div>
         <router-link v-for="link in navLinks" :key="link.path" :to="link.path" @click="isMenuOpen = false" class="block text-lg font-bold uppercase tracking-widest text-on-dark hover:text-primary transition-colors">
           {{ link.name }}
         </router-link>
         <hr class="border-hairline">
-        <button @click="logout" class="w-full bg-error/10 text-error border border-error/30 py-3 rounded-md font-bold text-sm uppercase tracking-wider hover:bg-error/20 transition-colors">
+        <button @click="isLogoutModalOpen = true" class="w-full bg-error/10 text-error border border-error/30 py-3 rounded-md font-bold text-sm uppercase tracking-wider hover:bg-error/20 transition-colors">
           Sign Out
         </button>
       </div>
     </Transition>
+
+    <ConfirmModal 
+      :is-open="isLogoutModalOpen"
+      title="Secure Sign Out"
+      message="Are you sure you want to securely log out of the system? You will need to re-authenticate to access the dashboard."
+      confirm-text="Sign Out"
+      @confirm="executeLogout"
+      @cancel="isLogoutModalOpen = false"
+    />
   </nav>
 </template>
 
 <script setup>
-import { ref } from 'vue'
-import { logout } from '../auth'
+import { ref, onMounted, computed } from 'vue'
+import { logout, getUserProfile, hasRole } from '../auth'
+import ConfirmModal from '../components/ConfirmModal.vue'
 
 const isMenuOpen = ref(false)
+const isLogoutModalOpen = ref(false)
+const user = ref({ name: '', roles: [] })
+
 const navLinks = [
   { name: 'Dashboard', path: '/' },
   { name: 'Analytics', path: '/analytics' },
   { name: 'Products', path: '/products' },
   { name: 'Orders', path: '/orders' }
 ]
+
+const isAdmin = computed(() => {
+  return user.value.roles.includes('SUPERADMIN') || hasRole('SUPERADMIN')
+})
+
+const executeLogout = () => {
+  logout()
+}
+
+onMounted(() => {
+  user.value = getUserProfile()
+})
 </script>
 
 <style scoped>
-/* Transition Logic */
 .menu-slide-enter-active,
 .menu-slide-leave-active {
   transition: all 0.3s ease-out;

@@ -9,7 +9,7 @@
         <button @click="fetchProducts" class="flex-1 sm:flex-none bg-surface-elevated text-on-dark border border-hairline h-[52px] px-6 rounded-md font-bold text-sm uppercase transition-colors hover:border-primary">
           Refresh
         </button>
-        <button @click="openCreateModal" class="flex-1 sm:flex-none bg-primary text-on-primary h-[52px] px-6 rounded-md font-black text-sm uppercase shadow-glow hover:bg-primary-active transition-colors">
+        <button v-if="isAdmin" @click="openCreateModal" class="flex-1 sm:flex-none bg-primary text-on-primary h-[52px] px-6 rounded-md font-black text-sm uppercase shadow-glow hover:bg-primary-active transition-colors">
           Add Product
         </button>
       </div>
@@ -21,12 +21,12 @@
           <tr class="bg-surface-dark border-b border-hairline text-muted uppercase text-[12px] tracking-widest font-bold">
             <th class="p-5">Product ID</th>
             <th class="p-5">Category</th>
-            <th class="p-5 text-right">Actions</th>
+            <th v-if="isAdmin" class="p-5 text-right">Actions</th>
           </tr>
         </thead>
         <tbody v-if="isLoading">
           <tr v-for="i in 10" :key="i" class="border-b border-hairline">
-            <td v-for="j in 3" :key="j" class="p-5">
+            <td v-for="j in (isAdmin ? 3 : 2)" :key="j" class="p-5">
               <div class="h-4 bg-surface-soft rounded animate-pulse w-full max-w-[120px]"></div>
             </td>
           </tr>
@@ -39,7 +39,7 @@
                 {{ product.category }}
               </span>
             </td>
-            <td class="p-5 text-right">
+            <td v-if="isAdmin" class="p-5 text-right">
               <button @click="openEditModal(product)" class="text-xs font-black uppercase text-muted hover:text-on-dark transition-colors mr-4">Edit</button>
               <button @click="handleDelete(product.productId)" class="text-xs font-black uppercase text-error/60 hover:text-error transition-colors">Delete</button>
             </td>
@@ -66,8 +66,9 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import api from '../api'
+import { hasRole } from '../auth'
 import ProductModal from '../components/ProductModal.vue'
 import ConfirmModal from '../components/ConfirmModal.vue'
 
@@ -77,6 +78,8 @@ const isModalOpen = ref(false)
 const isDeleteModalOpen = ref(false)
 const selectedProduct = ref(null)
 const idToDelete = ref(null)
+
+const isAdmin = computed(() => hasRole('SUPERADMIN'))
 
 const fetchProducts = async () => {
   isLoading.value = true

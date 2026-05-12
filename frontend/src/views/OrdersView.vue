@@ -21,14 +21,14 @@
             <th class="p-5">Date</th>
             <th class="p-5 text-right">Amount</th>
             <th class="p-5 text-center">Status</th>
-            <th class="p-5 text-right">Actions</th>
+            <th v-if="isAdmin" class="p-5 text-right">Actions</th>
           </tr>
         </thead>
         
         <tbody v-if="isLoading">
           <tr v-for="i in 10" :key="i" class="border-b border-hairline">
-            <td v-for="j in 6" :key="j" class="p-5">
-              <div class="h-4 bg-surface-soft rounded animate-pulse w-full max-w-[120px]" :class="{'ml-auto': j === 4 || j === 6}"></div>
+            <td v-for="j in (isAdmin ? 6 : 5)" :key="j" class="p-5">
+              <div class="h-4 bg-surface-soft rounded animate-pulse w-full max-w-[120px]" :class="{'ml-auto': j === 4 || (isAdmin && j === 6)}"></div>
             </td>
           </tr>
         </tbody>
@@ -44,7 +44,7 @@
               <span v-else-if="order.returned === 'Cancelled'" class="bg-error/10 text-error px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-widest border border-error/20">Cancelled</span>
               <span v-else class="bg-primary/10 text-primary px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-widest border border-primary/20">Completed</span>
             </td>
-            <td class="p-5 text-right">
+            <td v-if="isAdmin" class="p-5 text-right">
               <button 
                 v-if="order.returned !== 'Yes' && order.returned !== 'Cancelled'"
                 @click="triggerAction('return', order.orderId)" 
@@ -74,12 +74,15 @@
 </template>
 
 <script setup>
-import { ref, onMounted, reactive } from 'vue'
+import { ref, onMounted, reactive, computed } from 'vue'
 import api from '../api'
+import { hasRole } from '../auth'
 import ConfirmModal from '../components/ConfirmModal.vue'
 
 const orders = ref([])
 const isLoading = ref(true)
+
+const isAdmin = computed(() => hasRole('SUPERADMIN'))
 
 const modalState = reactive({
   isOpen: false,

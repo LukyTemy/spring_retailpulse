@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("api/v1/analytics")
+@RequestMapping("analytics")
 @Validated
 @Tag(name = "Analytics", description = "Business analytics endpoints")
 public class AnalyticsController {

@@ -39,7 +39,7 @@ public class SecurityConfig {
                 authorize
                     .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html")
                     .permitAll()
-                    .requestMatchers("/api/v1/analytics/**")
+                    .requestMatchers("//analytics/**")
                     .hasAnyRole("SUPERADMIN", "OFFICER")
                     .requestMatchers("/users/**")
                     .hasRole("SUPERADMIN")
