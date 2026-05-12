@@ -1,75 +1,134 @@
 <template>
-  <div class="space-y-8">
-    <div class="flex justify-between items-center">
+  <div class="space-y-8 relative">
+    <div class="flex justify-between items-center flex-wrap gap-4">
       <div>
-        <h1 class="text-on-dark text-[28px] md:text-[40px] font-bold tracking-tight leading-tight uppercase">Orders</h1>
-        <p class="text-muted text-[16px] mt-2">Showing latest transactions from {{ totalCount }} total records.</p>
+        <h1 class="text-on-dark text-[32px] md:text-[40px] font-bold tracking-tight uppercase">Orders</h1>
+        <p class="text-muted text-sm md:text-base">Manage customer transactions and returns.</p>
       </div>
-      <button @click="fetchOrders" :disabled="isLoading" class="bg-surface-elevated text-on-dark border border-hairline h-[52px] px-7 rounded-md font-bold text-[15px] hover:border-primary transition-colors">
-        Refresh
-      </button>
+      <div class="flex gap-4 w-full sm:w-auto">
+        <button @click="fetchOrders" :disabled="isLoading" class="flex-1 sm:flex-none bg-surface-elevated text-on-dark border border-hairline h-[52px] px-6 rounded-md font-bold text-sm uppercase transition-colors hover:border-primary disabled:opacity-50">
+          Refresh
+        </button>
+      </div>
     </div>
 
     <div class="bg-surface-elevated rounded-lg shadow-soft border border-hairline overflow-x-auto">
-      <table class="w-full text-left border-collapse min-w-[600px]">
+      <table class="w-full text-left border-collapse min-w-[800px]">
         <thead>
-          <tr class="bg-surface-dark border-b border-hairline text-muted uppercase text-[12px] tracking-wide font-bold">
-            <th class="p-4">ID</th>
-            <th class="p-4">Customer</th>
-            <th class="p-4">Date</th>
-            <th class="p-4">Total</th>
-            <th class="p-4">Status</th>
-            <th class="p-4 text-right">Actions</th>
+          <tr class="bg-surface-dark border-b border-hairline text-muted uppercase text-[12px] tracking-widest font-bold">
+            <th class="p-5">Order ID</th>
+            <th class="p-5">Customer</th>
+            <th class="p-5">Date</th>
+            <th class="p-5 text-right">Amount</th>
+            <th class="p-5 text-center">Status</th>
+            <th class="p-5 text-right">Actions</th>
           </tr>
         </thead>
-
+        
         <tbody v-if="isLoading">
           <tr v-for="i in 10" :key="i" class="border-b border-hairline">
-            <td v-for="j in 6" :key="j" class="p-4"><div class="h-4 bg-surface-soft rounded animate-pulse" :class="j === 6 ? 'w-full' : 'w-24'"></div></td>
+            <td v-for="j in 6" :key="j" class="p-5">
+              <div class="h-4 bg-surface-soft rounded animate-pulse w-full max-w-[120px]" :class="{'ml-auto': j === 4 || j === 6}"></div>
+            </td>
           </tr>
         </tbody>
 
         <tbody v-else>
-          <tr v-for="order in orders.slice(0, 50)" :key="order.orderId" class="border-b border-hairline hover:bg-surface-soft transition-colors text-body text-[14px]">
-            <td class="p-4 font-medium text-on-dark">{{ order.orderId }}</td>
-            <td class="p-4">{{ order.customerId }}</td>
-            <td class="p-4 text-muted">{{ order.orderDate }}</td>
-            <td class="p-4 text-primary font-bold">${{ order.totalAmount?.toFixed(2) }}</td>
-            <td class="p-4">
-              <span :class="order.returned === 'Yes' ? 'text-error' : 'text-success'" class="text-[12px] font-bold uppercase">
-                {{ order.returned === 'Yes' ? 'Returned' : 'Completed' }}
-              </span>
+          <tr v-for="order in orders" :key="order.orderId" class="border-b border-hairline hover:bg-surface-soft/50 transition-colors text-[14px]">
+            <td class="p-5 font-mono text-primary font-bold">{{ order.orderId }}</td>
+            <td class="p-5">{{ order.customerId }}</td>
+            <td class="p-5 text-muted">{{ order.orderDate }}</td>
+            <td class="p-5 text-right font-bold">${{ order.totalAmount.toLocaleString() }}</td>
+            <td class="p-5 text-center">
+              <span v-if="order.returned === 'Yes'" class="bg-warning/10 text-warning px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-widest border border-warning/20">Returned</span>
+              <span v-else-if="order.returned === 'Cancelled'" class="bg-error/10 text-error px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-widest border border-error/20">Cancelled</span>
+              <span v-else class="bg-primary/10 text-primary px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-widest border border-primary/20">Completed</span>
             </td>
-            <td class="p-4 text-right space-x-4">
-              <button @click="markReturned(order.orderId)" class="text-warning hover:text-primary transition-colors">Return</button>
+            <td class="p-5 text-right">
+              <button 
+                v-if="order.returned !== 'Yes' && order.returned !== 'Cancelled'"
+                @click="triggerAction('return', order.orderId)" 
+                class="text-xs font-black uppercase text-muted hover:text-warning transition-colors mr-4">
+                Return
+              </button>
+              <button 
+                v-if="order.returned !== 'Cancelled'"
+                @click="triggerAction('cancel', order.orderId)" 
+                class="text-xs font-black uppercase text-muted hover:text-error transition-colors">
+                Cancel
+              </button>
             </td>
           </tr>
         </tbody>
       </table>
     </div>
+
+    <ConfirmModal 
+      :is-open="modalState.isOpen"
+      :title="modalState.title"
+      :message="modalState.message"
+      @confirm="handleConfirm"
+      @cancel="modalState.isOpen = false"
+    />
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, reactive } from 'vue'
 import api from '../api'
+import ConfirmModal from '../components/ConfirmModal.vue'
 
 const orders = ref([])
-const totalCount = ref(0)
 const isLoading = ref(true)
+
+const modalState = reactive({
+  isOpen: false,
+  type: '',
+  activeId: null,
+  title: '',
+  message: ''
+})
 
 const fetchOrders = async () => {
   isLoading.value = true
   try {
     const res = await api.get('/orders')
     orders.value = res.data.items || []
-    totalCount.value = res.data.count || 0
-  } catch (error) {
-    console.error(error)
+  } catch (err) {
+    console.error(err)
   } finally {
     isLoading.value = false
   }
 }
 
-onMounted(() => fetchOrders())
+const triggerAction = (type, id) => {
+  modalState.type = type
+  modalState.activeId = id
+  modalState.isOpen = true
+  
+  if (type === 'return') {
+    modalState.title = 'Confirm Return'
+    modalState.message = `Mark order ${id} as returned? This will update business intelligence metrics.`
+  } else {
+    modalState.title = 'Confirm Cancellation'
+    modalState.message = `Cancel order ${id}? The record will be kept for analytical purposes but marked as inactive.`
+  }
+}
+
+const handleConfirm = async () => {
+  try {
+    if (modalState.type === 'return') {
+      await api.put(`/orders/${modalState.activeId}/return`)
+    } else {
+      await api.put(`/orders/${modalState.activeId}/cancel`)
+    }
+    await fetchOrders()
+  } catch (err) {
+    console.error(err)
+  } finally {
+    modalState.isOpen = false
+  }
+}
+
+onMounted(fetchOrders)
 </script>

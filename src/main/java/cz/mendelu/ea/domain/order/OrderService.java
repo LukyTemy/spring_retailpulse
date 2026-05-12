@@ -1,9 +1,11 @@
 package cz.mendelu.ea.domain.order;
 
+import cz.mendelu.ea.utils.exceptions.NotFoundException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class OrderService {
@@ -24,15 +26,32 @@ public class OrderService {
     return repository.findById(id);
   }
 
+  @Transactional
   public Order createOrder(Order order) {
     return repository.save(order);
   }
 
+  @Transactional
   public Order updateOrder(String id, Order order) {
     order.setOrderId(id);
     return repository.save(order);
   }
 
+  @Transactional
+  public Order markAsReturned(String id) {
+    Order order = repository.findById(id).orElseThrow(NotFoundException::new);
+    order.setReturned("Yes");
+    return repository.save(order);
+  }
+
+  @Transactional
+  public Order cancelOrder(String id) {
+    Order order = repository.findById(id).orElseThrow(NotFoundException::new);
+    order.setReturned("Cancelled");
+    return repository.save(order);
+  }
+
+  @Transactional
   public void deleteOrder(String id) {
     repository.deleteById(id);
   }

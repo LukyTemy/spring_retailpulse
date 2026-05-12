@@ -29,7 +29,7 @@
                 @click="confirm" 
                 class="bg-error/20 text-error border border-error/50 h-12 rounded-md font-black uppercase text-xs tracking-widest hover:bg-error/30 transition-colors"
               >
-                Delete
+                {{ confirmText }}
               </button>
             </div>
           </div>
@@ -43,7 +43,8 @@
 const props = defineProps({
   isOpen: Boolean,
   title: { type: String, default: 'Confirm Action' },
-  message: { type: String, default: 'Are you sure you want to proceed?' }
+  message: { type: String, default: 'Are you sure you want to proceed?' },
+  confirmText: { type: String, default: 'Confirm' }
 })
 
 const emit = defineEmits(['confirm', 'cancel'])

@@ -6,8 +6,6 @@ import cz.mendelu.ea.utils.exceptions.NotFoundException;
 import cz.mendelu.ea.utils.response.ArrayResponse;
 import cz.mendelu.ea.utils.response.ObjectResponse;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -38,30 +36,36 @@ public class OrderController {
 
   @GetMapping(value = "", produces = "application/json")
   @Operation(summary = "List orders")
-  @ApiResponses({@ApiResponse(responseCode = "200", description = "Orders listed")})
   public ArrayResponse<OrderResponse> getOrders() {
     return ArrayResponse.of(orderService.getAllOrders(), orderMapper::toResponse);
   }
 
   @GetMapping(value = "/{id}", produces = "application/json")
   @Operation(summary = "Get order by id")
-  @ApiResponses({
-    @ApiResponse(responseCode = "200", description = "Order found"),
-    @ApiResponse(responseCode = "404", description = "Order not found")
-  })
   public ObjectResponse<OrderResponse> getOrder(@PathVariable String id) {
     Order order = orderService.getOrder(id).orElseThrow(NotFoundException::new);
+    return ObjectResponse.of(order, orderMapper::toResponse);
+  }
+
+  @PutMapping(value = "/{id}/return", produces = "application/json")
+  @ResponseStatus(HttpStatus.ACCEPTED)
+  @Operation(summary = "Mark order as returned")
+  public ObjectResponse<OrderResponse> returnOrder(@PathVariable String id) {
+    Order order = orderService.markAsReturned(id);
+    return ObjectResponse.of(order, orderMapper::toResponse);
+  }
+
+  @PutMapping(value = "/{id}/cancel", produces = "application/json")
+  @ResponseStatus(HttpStatus.ACCEPTED)
+  @Operation(summary = "Cancel order")
+  public ObjectResponse<OrderResponse> cancelOrder(@PathVariable String id) {
+    Order order = orderService.cancelOrder(id);
     return ObjectResponse.of(order, orderMapper::toResponse);
   }
 
   @PostMapping(value = "/{id}", produces = "application/json")
   @ResponseStatus(HttpStatus.CREATED)
   @Operation(summary = "Create order")
-  @ApiResponses({
-    @ApiResponse(responseCode = "201", description = "Order created"),
-    @ApiResponse(responseCode = "400", description = "Validation error"),
-    @ApiResponse(responseCode = "404", description = "Referenced entity not found")
-  })
   public ObjectResponse<OrderResponse> createOrder(
       @PathVariable String id, @RequestBody @Valid OrderRequest request) {
     Order order = orderMapper.toEntity(request, customerRepository, productRepository);
@@ -73,11 +77,6 @@ public class OrderController {
   @PutMapping(value = "/{id}", produces = "application/json")
   @ResponseStatus(HttpStatus.ACCEPTED)
   @Operation(summary = "Update order")
-  @ApiResponses({
-    @ApiResponse(responseCode = "202", description = "Order updated"),
-    @ApiResponse(responseCode = "400", description = "Validation error"),
-    @ApiResponse(responseCode = "404", description = "Order or referenced entity not found")
-  })
   public ObjectResponse<OrderResponse> updateOrder(
       @PathVariable String id, @RequestBody @Valid OrderRequest request) {
     Order order = orderService.getOrder(id).orElseThrow(NotFoundException::new);
@@ -89,10 +88,6 @@ public class OrderController {
   @DeleteMapping(value = "/{id}", produces = "application/json")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   @Operation(summary = "Delete order")
-  @ApiResponses({
-    @ApiResponse(responseCode = "204", description = "Order deleted"),
-    @ApiResponse(responseCode = "404", description = "Order not found")
-  })
   public void deleteOrder(@PathVariable String id) {
     orderService.deleteOrder(id);
   }

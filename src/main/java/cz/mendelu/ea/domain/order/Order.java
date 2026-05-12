@@ -34,7 +34,11 @@ public class Order {
   @EqualsAndHashCode.Exclude
   private Product product;
 
-  @OneToMany(mappedBy = "order", fetch = FetchType.LAZY)
+  @OneToMany(
+      mappedBy = "order",
+      fetch = FetchType.LAZY,
+      cascade = CascadeType.REMOVE,
+      orphanRemoval = true)
   @ToString.Exclude
   @EqualsAndHashCode.Exclude
   private List<OrderItem> orderItems = new ArrayList<>();
