@@ -34,7 +34,7 @@
         </tbody>
 
         <tbody v-else>
-          <tr v-for="order in orders" :key="order.orderId" class="border-b border-hairline hover:bg-surface-soft/50 transition-colors text-[14px]">
+          <tr v-for="order in orders" :key="order.orderId" @click="goToDetail(order.orderId)" class="border-b border-hairline hover:bg-surface-soft/50 transition-colors text-[14px] cursor-pointer">
             <td class="p-5 font-mono text-primary font-bold">{{ order.orderId }}</td>
             <td class="p-5">{{ order.customerId }}</td>
             <td class="p-5 text-muted">{{ order.orderDate }}</td>
@@ -44,7 +44,7 @@
               <span v-else-if="order.returned === 'Cancelled'" class="bg-error/10 text-error px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-widest border border-error/20">Cancelled</span>
               <span v-else class="bg-primary/10 text-primary px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-widest border border-primary/20">Completed</span>
             </td>
-            <td v-if="isAdmin" class="p-5 text-right">
+            <td v-if="isAdmin" class="p-5 text-right" @click.stop>
               <button 
                 v-if="order.returned !== 'Yes' && order.returned !== 'Cancelled'"
                 @click="triggerAction('return', order.orderId)" 
@@ -75,14 +75,16 @@
 
 <script setup>
 import { ref, onMounted, reactive, computed } from 'vue'
+import { useRouter } from 'vue-router'
 import api from '../api'
 import { hasRole } from '../auth'
 import ConfirmModal from '../components/ConfirmModal.vue'
 
+const router = useRouter()
 const orders = ref([])
 const isLoading = ref(true)
 
-const isAdmin = computed(() => hasRole('SUPERADMIN'))
+const isAdmin = computed(() => hasRole('admin'))
 
 const modalState = reactive({
   isOpen: false,
@@ -98,10 +100,13 @@ const fetchOrders = async () => {
     const res = await api.get('/orders')
     orders.value = res.data.items || []
   } catch (err) {
-    console.error(err)
   } finally {
     isLoading.value = false
   }
+}
+
+const goToDetail = (id) => {
+  router.push(`/orders/${id}`)
 }
 
 const triggerAction = (type, id) => {
@@ -127,7 +132,6 @@ const handleConfirm = async () => {
     }
     await fetchOrders()
   } catch (err) {
-    console.error(err)
   } finally {
     modalState.isOpen = false
   }

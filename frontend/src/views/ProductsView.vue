@@ -6,7 +6,7 @@
         <p class="text-muted text-sm md:text-base">Manage catalog and base pricing.</p>
       </div>
       <div class="flex gap-4 w-full sm:w-auto">
-        <button @click="fetchProducts" class="flex-1 sm:flex-none bg-surface-elevated text-on-dark border border-hairline h-[52px] px-6 rounded-md font-bold text-sm uppercase transition-colors hover:border-primary">
+        <button @click="fetchProducts" :disabled="isLoading" class="flex-1 sm:flex-none bg-surface-elevated text-on-dark border border-hairline h-[52px] px-6 rounded-md font-bold text-sm uppercase transition-colors hover:border-primary disabled:opacity-50">
           Refresh
         </button>
         <button v-if="isAdmin" @click="openCreateModal" class="flex-1 sm:flex-none bg-primary text-on-primary h-[52px] px-6 rounded-md font-black text-sm uppercase shadow-glow hover:bg-primary-active transition-colors">
@@ -32,14 +32,14 @@
           </tr>
         </tbody>
         <tbody v-else>
-          <tr v-for="product in products" :key="product.productId" class="border-b border-hairline hover:bg-surface-soft/50 transition-colors text-[14px]">
-            <td class="p-5 font-mono text-primary">{{ product.productId }}</td>
+          <tr v-for="product in products" :key="product.productId" @click="goToDetail(product.productId)" class="border-b border-hairline hover:bg-surface-soft/50 transition-colors text-[14px] cursor-pointer">
+            <td class="p-5 font-mono text-primary font-bold">{{ product.productId }}</td>
             <td class="p-5">
               <span class="bg-surface-dark border border-hairline px-3 py-1 rounded-md text-[11px] font-bold uppercase tracking-wider text-on-dark-soft">
                 {{ product.category }}
               </span>
             </td>
-            <td v-if="isAdmin" class="p-5 text-right">
+            <td v-if="isAdmin" class="p-5 text-right" @click.stop>
               <button @click="openEditModal(product)" class="text-xs font-black uppercase text-muted hover:text-on-dark transition-colors mr-4">Edit</button>
               <button @click="handleDelete(product.productId)" class="text-xs font-black uppercase text-error/60 hover:text-error transition-colors">Delete</button>
             </td>
@@ -67,11 +67,13 @@
 
 <script setup>
 import { ref, onMounted, computed } from 'vue'
+import { useRouter } from 'vue-router'
 import api from '../api'
 import { hasRole } from '../auth'
 import ProductModal from '../components/ProductModal.vue'
 import ConfirmModal from '../components/ConfirmModal.vue'
 
+const router = useRouter()
 const products = ref([])
 const isLoading = ref(true)
 const isModalOpen = ref(false)
@@ -79,7 +81,7 @@ const isDeleteModalOpen = ref(false)
 const selectedProduct = ref(null)
 const idToDelete = ref(null)
 
-const isAdmin = computed(() => hasRole('SUPERADMIN'))
+const isAdmin = computed(() => hasRole('admin'))
 
 const fetchProducts = async () => {
   isLoading.value = true
@@ -87,10 +89,13 @@ const fetchProducts = async () => {
     const res = await api.get('/products')
     products.value = res.data.items || []
   } catch (error) {
-    console.error(error)
   } finally {
     isLoading.value = false
   }
+}
+
+const goToDetail = (id) => {
+  router.push(`/products/${id}`)
 }
 
 const openCreateModal = () => {
@@ -112,7 +117,6 @@ const handleSave = async (formData, isEdit) => {
     }
     await fetchProducts()
   } catch (error) {
-    console.error(error)
   }
 }
 
@@ -131,7 +135,6 @@ const executeDelete = async () => {
     await api.delete(`/products/${idToDelete.value}`)
     await fetchProducts()
   } catch (error) {
-    console.error(error)
   } finally {
     cancelDelete()
   }

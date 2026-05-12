@@ -14,7 +14,13 @@
       </div>
 
       <div class="hidden lg:flex items-center gap-6">
-        <router-link v-for="link in navLinks" :key="link.path" :to="link.path" class="text-sm font-bold uppercase tracking-widest hover:text-primary transition-colors" active-class="text-primary">
+        <router-link 
+          v-for="link in navLinks" 
+          :key="link.path" 
+          :to="link.path" 
+          class="text-sm font-bold uppercase tracking-widest hover:text-primary transition-colors" 
+          :class="isActive(link.path) ? 'text-primary' : ''"
+        >
           {{ link.name }}
         </router-link>
         
@@ -41,7 +47,14 @@
             {{ isAdmin ? 'Admin' : 'User' }}
           </span>
         </div>
-        <router-link v-for="link in navLinks" :key="link.path" :to="link.path" @click="isMenuOpen = false" class="block text-lg font-bold uppercase tracking-widest text-on-dark hover:text-primary transition-colors">
+        <router-link 
+          v-for="link in navLinks" 
+          :key="link.path" 
+          :to="link.path" 
+          @click="isMenuOpen = false" 
+          class="block text-lg font-bold uppercase tracking-widest hover:text-primary transition-colors"
+          :class="isActive(link.path) ? 'text-primary' : 'text-on-dark'"
+        >
           {{ link.name }}
         </router-link>
         <hr class="border-hairline">
@@ -64,9 +77,11 @@
 
 <script setup>
 import { ref, onMounted, computed } from 'vue'
+import { useRoute } from 'vue-router'
 import { logout, getUserProfile, hasRole } from '../auth'
 import ConfirmModal from '../components/ConfirmModal.vue'
 
+const route = useRoute()
 const isMenuOpen = ref(false)
 const isLogoutModalOpen = ref(false)
 const user = ref({ name: '', roles: [] })
@@ -75,12 +90,18 @@ const navLinks = [
   { name: 'Dashboard', path: '/' },
   { name: 'Analytics', path: '/analytics' },
   { name: 'Products', path: '/products' },
-  { name: 'Orders', path: '/orders' }
+  { name: 'Orders', path: '/orders' },
+  { name: 'Customers', path: '/customers' }
 ]
 
 const isAdmin = computed(() => {
-  return user.value.roles.includes('SUPERADMIN') || hasRole('SUPERADMIN')
+  return user.value.roles.includes('admin') || hasRole('admin')
 })
+
+const isActive = (path) => {
+  if (path === '/') return route.path === '/'
+  return route.path.startsWith(path)
+}
 
 const executeLogout = () => {
   logout()

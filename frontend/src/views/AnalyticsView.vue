@@ -98,7 +98,7 @@
                 </tr>
               </thead>
               <tbody class="text-on-dark text-[14px]">
-                <tr v-for="customer in topCustomers" :key="customer.customerId" class="border-b border-hairline/50 hover:bg-surface-soft/30 transition-colors">
+                <tr v-for="customer in topCustomers" :key="customer.customerId" @click="goToCustomer(customer.customerId)" class="border-b border-hairline/50 hover:bg-surface-soft/30 transition-colors cursor-pointer">
                   <td class="py-4 font-mono text-primary">{{ customer.customerId }}</td>
                   <td class="py-4">{{ customer.orderCount }}</td>
                   <td class="py-4 font-bold text-right">${{ customer.totalSpent.toLocaleString() }}</td>
@@ -139,8 +139,10 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import api from '../api'
 
+const router = useRouter()
 const isLoading = ref(true)
 const availableRegions = ref([])
 const filters = ref({
@@ -287,6 +289,10 @@ const fetchClv = async () => {
   } finally {
     isClvLoading.value = false
   }
+}
+
+const goToCustomer = (id) => {
+  router.push(`/customers/${id}`)
 }
 
 const exportCSV = () => {
