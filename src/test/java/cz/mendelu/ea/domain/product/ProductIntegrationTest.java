@@ -4,10 +4,12 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.is;
 
+import cz.mendelu.ea.utils.AuthHelper;
 import io.restassured.RestAssured;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.ActiveProfiles;
@@ -21,6 +23,8 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 @Sql("/test-data/base-data.sql")
 class ProductIntegrationTest {
 
+  @Autowired private AuthHelper auth;
+
   private static final String BASE_URI = "http://localhost";
 
   @LocalServerPort private int port;
@@ -33,7 +37,10 @@ class ProductIntegrationTest {
 
   @Test
   void testGetAllProducts() {
+    var token = auth.login("admin-test");
     given()
+        .auth()
+        .oauth2(token)
         .when()
         .get("/products")
         .then()
@@ -44,7 +51,10 @@ class ProductIntegrationTest {
 
   @Test
   void testGetProductById() {
+    var token = auth.login("admin-test");
     given()
+        .auth()
+        .oauth2(token)
         .when()
         .get("/products/P1")
         .then()
@@ -55,7 +65,10 @@ class ProductIntegrationTest {
 
   @Test
   void testCreateProduct() {
+    var token = auth.login("admin-test");
     given()
+        .auth()
+        .oauth2(token)
         .contentType("application/json")
         .body("""
             {
@@ -72,7 +85,10 @@ class ProductIntegrationTest {
 
   @Test
   void testUpdateProduct() {
+    var token = auth.login("admin-test");
     given()
+        .auth()
+        .oauth2(token)
         .contentType("application/json")
         .body("""
             {
@@ -89,8 +105,20 @@ class ProductIntegrationTest {
 
   @Test
   void testDeleteProduct() {
-    given().when().delete("/products/P2").then().statusCode(204);
+    var token = auth.login("admin-test");
 
-    given().when().get("/products/P2").then().statusCode(404);
+    given()
+        .auth()
+        .oauth2(token)
+        .contentType("application/json")
+        .body("{\"category\": \"To Be Deleted\"}")
+        .when()
+        .post("/products/P_DELETE_ME")
+        .then()
+        .statusCode(201);
+
+    given().auth().oauth2(token).when().delete("/products/P_DELETE_ME").then().statusCode(204);
+
+    given().auth().oauth2(token).when().get("/products/P_DELETE_ME").then().statusCode(404);
   }
 }

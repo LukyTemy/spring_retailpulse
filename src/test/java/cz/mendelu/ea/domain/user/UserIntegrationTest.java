@@ -1,104 +1,126 @@
 package cz.mendelu.ea.domain.user;
 
+import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.is;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.hamcrest.Matchers.notNullValue;
 
+import cz.mendelu.ea.utils.AuthHelper;
+import io.restassured.RestAssured;
+import io.restassured.http.ContentType;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.http.MediaType;
-import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.jdbc.Sql;
-import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 @ActiveProfiles("test")
-@SpringBootTest
-@AutoConfigureMockMvc
+@ExtendWith(SpringExtension.class)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Sql("/test-data/cleanup.sql")
-class UserIntegrationTest {
+public class UserIntegrationTest {
 
-  @Autowired private MockMvc mockMvc;
+  @Autowired private AuthHelper auth;
+  @LocalServerPort private int port;
 
-  @Test
-  void testGetUsers_Unauthorized() throws Exception {
-    mockMvc.perform(get("/users")).andExpect(status().isUnauthorized());
+  @BeforeEach
+  public void setup() {
+    RestAssured.port = port;
   }
 
   @Test
-  @WithMockUser(roles = "SUPERADMIN")
-  void testCreateGetUpdateDeleteUser_AsSuperAdmin() throws Exception {
-    mockMvc
-        .perform(
-            post("/users")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(
-                    """
-                    {
-                      "keycloakId": "kc-1",
-                      "username": "api-user",
-                      "email": "api-user@example.com",
-                      "passwordHash": "hash123",
-                      "role": "OFFICER"
-                    }
-                    """))
-        .andExpect(status().isCreated())
-        .andExpect(jsonPath("$.content.id").exists())
-        .andExpect(jsonPath("$.content.username", is("api-user")));
-
-    mockMvc
-        .perform(get("/users/1"))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.content.id", is(1)))
-        .andExpect(jsonPath("$.content.email", is("api-user@example.com")));
-
-    mockMvc
-        .perform(
-            put("/users/1")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(
-                    """
-                    {
-                      "keycloakId": "kc-1-updated",
-                      "username": "api-user-updated",
-                      "email": "api-user-updated@example.com",
-                      "passwordHash": "hash999",
-                      "role": "SUPERADMIN"
-                    }
-                    """))
-        .andExpect(status().isAccepted())
-        .andExpect(jsonPath("$.content.id", is(1)))
-        .andExpect(jsonPath("$.content.username", is("api-user-updated")))
-        .andExpect(jsonPath("$.content.role", is("SUPERADMIN")));
-
-    mockMvc.perform(delete("/users/1")).andExpect(status().isNoContent());
-
-    mockMvc.perform(get("/users/1")).andExpect(status().isNotFound());
+  void testGetUsers_Unauthorized() {
+    given().when().get("/users").then().statusCode(401);
   }
 
   @Test
-  @WithMockUser(roles = "OFFICER")
-  void testCreateUser_ForbiddenForOfficer() throws Exception {
-    mockMvc
-        .perform(
-            post("/users")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(
-                    """
-                    {
-                      "keycloakId": "kc-2",
-                      "username": "officer-user",
-                      "email": "officer-user@example.com",
-                      "passwordHash": "hash123",
-                      "role": "OFFICER"
-                    }
-                    """))
-        .andExpect(status().isForbidden());
+  void testCreateGetUpdateDeleteUser_AsSuperAdmin() {
+    var token = auth.login("admin-test");
+
+    int id =
+        given()
+            .auth()
+            .oauth2(token)
+            .contentType(ContentType.JSON)
+            .body(
+                """
+            {
+              "keycloakId": "kc-1",
+              "username": "api-user",
+              "email": "api-user@example.com",
+              "passwordHash": "hash123",
+              "role": "OFFICER"
+            }
+            """)
+            .when()
+            .post("/users")
+            .then()
+            .statusCode(201)
+            .body("content.id", notNullValue())
+            .body("content.username", is("api-user"))
+            .extract()
+            .path("content.id");
+
+    given()
+        .auth()
+        .oauth2(token)
+        .when()
+        .get("/users/" + id)
+        .then()
+        .statusCode(200)
+        .body("content.id", is(id))
+        .body("content.email", is("api-user@example.com"));
+
+    given()
+        .auth()
+        .oauth2(token)
+        .contentType(ContentType.JSON)
+        .body(
+            """
+            {
+              "keycloakId": "kc-1-updated",
+              "username": "api-user-updated",
+              "email": "api-user-updated@example.com",
+              "passwordHash": "hash999",
+              "role": "SUPERADMIN"
+            }
+            """)
+        .when()
+        .put("/users/" + id)
+        .then()
+        .statusCode(202)
+        .body("content.id", is(id))
+        .body("content.username", is("api-user-updated"))
+        .body("content.role", is("SUPERADMIN"));
+
+    given().auth().oauth2(token).when().delete("/users/" + id).then().statusCode(204);
+
+    given().auth().oauth2(token).when().get("/users/" + id).then().statusCode(404);
+  }
+
+  @Test
+  void testCreateUser_ForbiddenForOfficer() {
+    var token = auth.login("officer-test");
+    given()
+        .auth()
+        .oauth2(token)
+        .contentType(ContentType.JSON)
+        .body(
+            """
+            {
+              "keycloakId": "kc-2",
+              "username": "officer-user",
+              "email": "officer-user@example.com",
+              "passwordHash": "hash123",
+              "role": "OFFICER"
+            }
+            """)
+        .when()
+        .post("/users")
+        .then()
+        .statusCode(403);
   }
 }

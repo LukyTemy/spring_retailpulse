@@ -1,7 +1,7 @@
 package cz.mendelu.ea.config;
 
-import com.nimbusds.jose.shaded.gson.internal.LinkedTreeMap;
 import java.util.List;
+import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
@@ -19,12 +19,13 @@ public class PrincipalFactory {
 
     List<String> roles = List.of();
 
-    LinkedTreeMap<String, LinkedTreeMap<String, List<String>>> resourceAccess =
-        jwt.getClaim("resource_access");
-    var clientRoles = resourceAccess.get(clientId);
+    Map<String, Object> resourceAccess = jwt.getClaim("resource_access");
 
-    if (clientRoles != null && clientRoles.get("roles") != null) {
-      roles = clientRoles.get("roles");
+    if (resourceAccess != null && resourceAccess.containsKey(clientId)) {
+      Map<String, Object> clientAccess = (Map<String, Object>) resourceAccess.get(clientId);
+      if (clientAccess != null && clientAccess.containsKey("roles")) {
+        roles = (List<String>) clientAccess.get("roles");
+      }
     }
 
     return new Principal(

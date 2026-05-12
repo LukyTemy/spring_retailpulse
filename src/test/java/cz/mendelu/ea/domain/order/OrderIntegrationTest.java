@@ -4,10 +4,12 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.is;
 
+import cz.mendelu.ea.utils.AuthHelper;
 import io.restassured.RestAssured;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.ActiveProfiles;
@@ -21,6 +23,8 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 @Sql("/test-data/base-data.sql")
 class OrderIntegrationTest {
 
+  @Autowired private AuthHelper auth;
+
   private static final String BASE_URI = "http://localhost";
 
   @LocalServerPort private int port;
@@ -33,7 +37,10 @@ class OrderIntegrationTest {
 
   @Test
   void testGetAllOrders() {
+    var token = auth.login("admin-test");
     given()
+        .auth()
+        .oauth2(token)
         .when()
         .get("/orders")
         .then()
@@ -44,7 +51,10 @@ class OrderIntegrationTest {
 
   @Test
   void testGetOrderById() {
+    var token = auth.login("admin-test");
     given()
+        .auth()
+        .oauth2(token)
         .when()
         .get("/orders/O1")
         .then()
@@ -56,25 +66,28 @@ class OrderIntegrationTest {
 
   @Test
   void testCreateOrder() {
+    var token = auth.login("admin-test");
     given()
+        .auth()
+        .oauth2(token)
         .contentType("application/json")
         .body(
             """
-            {
-              "customerId": "C1",
-              "productId": "P2",
-              "price": 90.0,
-              "discount": 5.0,
-              "quantity": 1,
-              "paymentMethod": "Card",
-              "orderDate": "2026-01-03",
-              "deliveryTimeDays": 4,
-              "returned": "No",
-              "totalAmount": 85.0,
-              "shippingCost": 9.0,
-              "profitMargin": 15.0
-            }
-            """)
+                    {
+                      "customerId": "C1",
+                      "productId": "P2",
+                      "price": 90.0,
+                      "discount": 5.0,
+                      "quantity": 1,
+                      "paymentMethod": "Card",
+                      "orderDate": "2026-01-03",
+                      "deliveryTimeDays": 4,
+                      "returned": "No",
+                      "totalAmount": 85.0,
+                      "shippingCost": 9.0,
+                      "profitMargin": 15.0
+                    }
+                    """)
         .when()
         .post("/orders/O3")
         .then()
@@ -86,25 +99,28 @@ class OrderIntegrationTest {
 
   @Test
   void testUpdateOrder() {
+    var token = auth.login("admin-test");
     given()
+        .auth()
+        .oauth2(token)
         .contentType("application/json")
         .body(
             """
-            {
-              "customerId": "C2",
-              "productId": "P1",
-              "price": 110.0,
-              "discount": 0.0,
-              "quantity": 2,
-              "paymentMethod": "Cash",
-              "orderDate": "2026-01-02",
-              "deliveryTimeDays": 6,
-              "returned": "Yes",
-              "totalAmount": 220.0,
-              "shippingCost": 11.0,
-              "profitMargin": 35.0
-            }
-            """)
+                    {
+                      "customerId": "C2",
+                      "productId": "P1",
+                      "price": 110.0,
+                      "discount": 0.0,
+                      "quantity": 2,
+                      "paymentMethod": "Cash",
+                      "orderDate": "2026-01-02",
+                      "deliveryTimeDays": 6,
+                      "returned": "Yes",
+                      "totalAmount": 220.0,
+                      "shippingCost": 11.0,
+                      "profitMargin": 35.0
+                    }
+                    """)
         .when()
         .put("/orders/O1")
         .then()
@@ -117,8 +133,9 @@ class OrderIntegrationTest {
 
   @Test
   void testDeleteOrder() {
-    given().when().delete("/orders/O2").then().statusCode(204);
+    var token = auth.login("admin-test");
+    given().auth().oauth2(token).when().delete("/orders/O2").then().statusCode(204);
 
-    given().when().get("/orders/O2").then().statusCode(404);
+    given().auth().oauth2(token).when().get("/orders/O2").then().statusCode(404);
   }
 }
