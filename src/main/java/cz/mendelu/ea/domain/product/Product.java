@@ -2,12 +2,7 @@ package cz.mendelu.ea.domain.product;
 
 import cz.mendelu.ea.domain.order.Order;
 import cz.mendelu.ea.domain.orderitem.OrderItem;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.Id;
-import jakarta.persistence.OneToMany;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.Data;
@@ -21,6 +16,7 @@ import lombok.ToString;
 @NoArgsConstructor
 public class Product {
   @Id
+  @GeneratedValue(strategy = GenerationType.UUID)
   @Column(name = "product_id")
   private String productId;
 

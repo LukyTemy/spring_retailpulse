@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class ProductService {
@@ -33,7 +34,16 @@ public class ProductService {
     return repository.save(product);
   }
 
+  @Transactional
   public void deleteProduct(String id) {
-    repository.deleteById(id);
+    repository
+        .findById(id)
+        .ifPresent(
+            product -> {
+              product.getOrders().forEach(order -> order.setProduct(null));
+              product.getOrderItems().forEach(item -> item.setProduct(null));
+
+              repository.delete(product);
+            });
   }
 }

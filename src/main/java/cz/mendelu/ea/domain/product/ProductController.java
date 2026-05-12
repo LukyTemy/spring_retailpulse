@@ -44,17 +44,15 @@ public class ProductController {
     return ObjectResponse.of(product, productMapper::toResponse);
   }
 
-  @PostMapping(value = "/{id}", produces = "application/json")
+  @PostMapping(value = "", produces = "application/json")
   @ResponseStatus(HttpStatus.CREATED)
   @Operation(summary = "Create product")
   @ApiResponses({
     @ApiResponse(responseCode = "201", description = "Product created"),
     @ApiResponse(responseCode = "400", description = "Validation error")
   })
-  public ObjectResponse<ProductResponse> createProduct(
-      @PathVariable String id, @RequestBody @Valid ProductRequest request) {
+  public ObjectResponse<ProductResponse> createProduct(@RequestBody @Valid ProductRequest request) {
     Product product = productMapper.toEntity(request);
-    product.setProductId(id);
     productService.createProduct(product);
     return ObjectResponse.of(product, productMapper::toResponse);
   }
