@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="update-product-foreign-keys-set-null" author="xtemelko">
+        <dropForeignKeyConstraint baseTableName="ecommerce_order" constraintName="fk_order_product"/>
+        <addForeignKeyConstraint baseTableName="ecommerce_order"
+                                 baseColumnNames="product_id"
+                                 constraintName="fk_order_product"
+                                 referencedTableName="product"
+                                 referencedColumnNames="product_id"
+                                 onDelete="SET NULL"/>
+
+        <dropForeignKeyConstraint baseTableName="order_items" constraintName="fk_order_item_product"/>
+        <addForeignKeyConstraint baseTableName="order_items"
+                                 baseColumnNames="product_id"
+                                 constraintName="fk_order_item_product"
+                                 referencedTableName="product"
+                                 referencedColumnNames="product_id"
+                                 onDelete="SET NULL"/>
+    </changeSet>
+
+    <changeSet id="update-order-cascades" author="xtemelko">
+        <dropForeignKeyConstraint baseTableName="shipping_details" constraintName="fk_shipping_detail_order"/>
+        <addForeignKeyConstraint baseTableName="shipping_details"
+                                 baseColumnNames="order_id"
+                                 constraintName="fk_shipping_detail_order"
+                                 referencedTableName="ecommerce_order"
+                                 referencedColumnNames="order_id"
+                                 onDelete="CASCADE"/>
+    </changeSet>
+</databaseChangeLog>
