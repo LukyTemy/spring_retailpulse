@@ -54,6 +54,30 @@ public class OrderController {
     return ObjectResponse.of(order, orderMapper::toResponse);
   }
 
+  @PutMapping(value = "/{id}/return", produces = "application/json")
+  @ResponseStatus(HttpStatus.ACCEPTED)
+  @Operation(summary = "Mark order as returned")
+  @ApiResponses({
+    @ApiResponse(responseCode = "202", description = "Order marked as returned"),
+    @ApiResponse(responseCode = "404", description = "Order not found")
+  })
+  public ObjectResponse<OrderResponse> returnOrder(@PathVariable String id) {
+    Order order = orderService.markAsReturned(id);
+    return ObjectResponse.of(order, orderMapper::toResponse);
+  }
+
+  @PutMapping(value = "/{id}/cancel", produces = "application/json")
+  @ResponseStatus(HttpStatus.ACCEPTED)
+  @Operation(summary = "Cancel order")
+  @ApiResponses({
+    @ApiResponse(responseCode = "202", description = "Order cancelled"),
+    @ApiResponse(responseCode = "404", description = "Order not found")
+  })
+  public ObjectResponse<OrderResponse> cancelOrder(@PathVariable String id) {
+    Order order = orderService.cancelOrder(id);
+    return ObjectResponse.of(order, orderMapper::toResponse);
+  }
+
   @PostMapping(value = "/{id}", produces = "application/json")
   @ResponseStatus(HttpStatus.CREATED)
   @Operation(summary = "Create order")

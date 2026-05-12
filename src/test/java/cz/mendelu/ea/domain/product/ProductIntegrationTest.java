@@ -1,10 +1,10 @@
 package cz.mendelu.ea.domain.product;
 
 import static io.restassured.RestAssured.given;
-import static org.hamcrest.Matchers.containsInAnyOrder;
-import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.*;
 
 import cz.mendelu.ea.utils.AuthHelper;
+import cz.mendelu.ea.utils.response.ObjectResponse;
 import io.restassured.RestAssured;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -76,10 +76,10 @@ class ProductIntegrationTest {
             }
             """)
         .when()
-        .post("/products/P3")
+        .post("/products")
         .then()
         .statusCode(201)
-        .body("content.productId", is("P3"))
+        .body("content.productId", notNullValue())
         .body("content.category", is("Books"));
   }
 
@@ -107,18 +107,24 @@ class ProductIntegrationTest {
   void testDeleteProduct() {
     var token = auth.login("admin-test");
 
-    given()
-        .auth()
-        .oauth2(token)
-        .contentType("application/json")
-        .body("{\"category\": \"To Be Deleted\"}")
-        .when()
-        .post("/products/P_DELETE_ME")
-        .then()
-        .statusCode(201);
+    var response =
+        given()
+            .auth()
+            .oauth2(token)
+            .contentType("application/json")
+            .body("{\"category\": \"To Be Deleted\"}")
+            .when()
+            .post("/products")
+            .then()
+            .statusCode(201)
+            .extract()
+            .as(ObjectResponse.class);
 
-    given().auth().oauth2(token).when().delete("/products/P_DELETE_ME").then().statusCode(204);
+    java.util.Map content = (java.util.Map) response.getContent();
+    String generatedId = (String) content.get("productId");
 
-    given().auth().oauth2(token).when().get("/products/P_DELETE_ME").then().statusCode(404);
+    given().auth().oauth2(token).when().delete("/products/" + generatedId).then().statusCode(204);
+
+    given().auth().oauth2(token).when().get("/products/" + generatedId).then().statusCode(404);
   }
 }

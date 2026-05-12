@@ -27,9 +27,8 @@ public class OrderItem {
   @EqualsAndHashCode.Exclude
   private Order order;
 
-  @NotNull
   @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "product_id", nullable = false)
+  @JoinColumn(name = "product_id")
   @ToString.Exclude
   @EqualsAndHashCode.Exclude
   private Product product;

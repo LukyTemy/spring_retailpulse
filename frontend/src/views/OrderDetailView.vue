@@ -1,0 +1,93 @@
+<template>
+  <div class="space-y-8">
+    <div class="flex items-center gap-6">
+      <button @click="router.back()" class="w-12 h-12 bg-surface-elevated hover:bg-surface-soft border border-hairline rounded-md flex items-center justify-center text-muted hover:text-on-dark transition-colors">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+        </svg>
+      </button>
+      <div>
+        <h1 class="text-on-dark text-[28px] md:text-[40px] font-bold tracking-tight uppercase">Order Details</h1>
+        <p class="text-muted text-sm uppercase tracking-widest mt-1">{{ route.params.id }}</p>
+      </div>
+    </div>
+
+    <div v-if="isLoading" class="grid grid-cols-1 md:grid-cols-2 gap-8">
+      <div class="h-64 bg-surface-elevated rounded-lg border border-hairline animate-pulse"></div>
+      <div class="h-64 bg-surface-elevated rounded-lg border border-hairline animate-pulse"></div>
+    </div>
+
+    <div v-else-if="order" class="grid grid-cols-1 md:grid-cols-2 gap-8">
+      <div class="bg-surface-elevated p-8 rounded-lg shadow-soft border border-hairline">
+        <h3 class="text-on-dark text-[18px] font-semibold mb-6 uppercase tracking-wide">Summary</h3>
+        <div class="space-y-4">
+          <div class="flex justify-between items-center border-b border-hairline pb-4">
+            <span class="text-muted text-xs uppercase tracking-wider">Date</span>
+            <span class="text-on-dark font-bold">{{ order.orderDate }}</span>
+          </div>
+          <div class="flex justify-between items-center border-b border-hairline py-4">
+            <span class="text-muted text-xs uppercase tracking-wider">Customer</span>
+            <span class="text-primary font-mono font-bold">{{ order.customerId }}</span>
+          </div>
+          <div class="flex justify-between items-center border-b border-hairline py-4">
+            <span class="text-muted text-xs uppercase tracking-wider">Status</span>
+            <span v-if="order.returned === 'Yes'" class="bg-warning/10 text-warning px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-widest border border-warning/20">Returned</span>
+            <span v-else-if="order.returned === 'Cancelled'" class="bg-error/10 text-error px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-widest border border-error/20">Cancelled</span>
+            <span v-else class="bg-primary/10 text-primary px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-widest border border-primary/20">Completed</span>
+          </div>
+          <div class="flex justify-between items-center border-b border-hairline py-4">
+            <span class="text-muted text-xs uppercase tracking-wider">Delivery Time</span>
+            <span class="text-on-dark font-bold">{{ order.deliveryTimeDays }} Days</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-surface-elevated p-8 rounded-lg shadow-soft border border-hairline">
+        <h3 class="text-on-dark text-[18px] font-semibold mb-6 uppercase tracking-wide">Financials</h3>
+        <div class="space-y-4">
+          <div class="flex justify-between items-center border-b border-hairline pb-4">
+            <span class="text-muted text-xs uppercase tracking-wider">Base Price</span>
+            <span class="text-on-dark font-bold">${{ order.price?.toLocaleString() || '0' }}</span>
+          </div>
+          <div class="flex justify-between items-center border-b border-hairline py-4">
+            <span class="text-muted text-xs uppercase tracking-wider">Quantity</span>
+            <span class="text-on-dark font-bold">{{ order.quantity }}</span>
+          </div>
+          <div class="flex justify-between items-center border-b border-hairline py-4">
+            <span class="text-muted text-xs uppercase tracking-wider">Discount</span>
+            <span class="text-warning font-bold">{{ order.discount }}%</span>
+          </div>
+          <div class="flex justify-between items-center border-b border-hairline py-4">
+            <span class="text-muted text-xs uppercase tracking-wider">Shipping Cost</span>
+            <span class="text-on-dark font-bold">${{ order.shippingCost?.toLocaleString() || '0' }}</span>
+          </div>
+          <div class="flex justify-between items-center pt-2">
+            <span class="text-muted text-sm font-black uppercase tracking-wider">Total Amount</span>
+            <span class="text-primary text-xl font-black">${{ order.totalAmount?.toLocaleString() || '0' }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { ref, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import api from '../api'
+
+const route = useRoute()
+const router = useRouter()
+const order = ref(null)
+const isLoading = ref(true)
+
+onMounted(async () => {
+  try {
+    const res = await api.get(`/orders/${route.params.id}`)
+    order.value = res.data.content || res.data
+  } catch (err) {
+  } finally {
+    isLoading.value = false
+  }
+})
+</script>

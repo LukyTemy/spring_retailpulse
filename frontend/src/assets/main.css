@@ -1,0 +1,47 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html, body {
+    @apply bg-canvas text-body;
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    width: 100%;
+    overflow-x: hidden;
+  }
+
+  #app {
+    width: 100%;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  main {
+    flex: 1;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    position: relative;
+    background-color: #0b0d0f;
+    background-image: 
+      linear-gradient(rgba(45, 52, 60, 0.2) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(45, 52, 60, 0.2) 1px, transparent 1px);
+    background-size: 50px 50px;
+  }
+
+  nav {
+    @apply bg-surface-elevated;
+    border-bottom: 1px solid #2d343c !important;
+    box-shadow: none !important;
+  }
+}
+
+.view-container {
+  @apply p-4 md:p-8 lg:p-12;
+  width: 100%;
+  max-width: 1600px; 
+  margin: 0 auto;
+}
