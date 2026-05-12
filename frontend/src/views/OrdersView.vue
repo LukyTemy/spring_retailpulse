@@ -12,55 +12,66 @@
       </div>
     </div>
 
-    <div class="bg-surface-elevated rounded-lg shadow-soft border border-hairline overflow-x-auto">
-      <table class="w-full text-left border-collapse min-w-[800px]">
-        <thead>
-          <tr class="bg-surface-dark border-b border-hairline text-muted uppercase text-[12px] tracking-widest font-bold">
-            <th class="p-5">Order ID</th>
-            <th class="p-5">Customer</th>
-            <th class="p-5">Date</th>
-            <th class="p-5 text-right">Amount</th>
-            <th class="p-5 text-center">Status</th>
-            <th v-if="isAdmin" class="p-5 text-right">Actions</th>
-          </tr>
-        </thead>
-        
-        <tbody v-if="isLoading">
-          <tr v-for="i in 10" :key="i" class="border-b border-hairline">
-            <td v-for="j in (isAdmin ? 6 : 5)" :key="j" class="p-5">
-              <div class="h-4 bg-surface-soft rounded animate-pulse w-full max-w-[120px]" :class="{'ml-auto': j === 4 || (isAdmin && j === 6)}"></div>
-            </td>
-          </tr>
-        </tbody>
+    <div class="bg-surface-elevated rounded-lg shadow-soft border border-hairline overflow-hidden flex flex-col">
+      <div 
+        class="grid bg-surface-dark border-b border-hairline text-muted uppercase text-[12px] tracking-widest font-bold pr-4"
+        :class="isAdmin ? 'grid-cols-[1.5fr_1.5fr_1fr_1fr_1.5fr_1.5fr]' : 'grid-cols-[1.5fr_1.5fr_1fr_1fr_1.5fr]'"
+      >
+        <div class="p-5">Order ID</div>
+        <div class="p-5">Customer</div>
+        <div class="p-5">Date</div>
+        <div class="p-5 text-right">Amount</div>
+        <div class="p-5 text-center">Status</div>
+        <div v-if="isAdmin" class="p-5 text-right">Actions</div>
+      </div>
+      
+      <div v-if="isLoading" class="divide-y divide-hairline">
+        <div 
+          v-for="i in 10" :key="i" 
+          class="grid items-center"
+          :class="isAdmin ? 'grid-cols-[1.5fr_1.5fr_1fr_1fr_1.5fr_1.5fr]' : 'grid-cols-[1.5fr_1.5fr_1fr_1fr_1.5fr]'"
+        >
+          <div v-for="j in (isAdmin ? 6 : 5)" :key="j" class="p-5">
+            <div class="h-4 bg-surface-soft rounded animate-pulse w-full max-w-[120px]" :class="{'ml-auto': j === 4 || (isAdmin && j === 6)}"></div>
+          </div>
+        </div>
+      </div>
 
-        <tbody v-else>
-          <tr v-for="order in orders" :key="order.orderId" @click="goToDetail(order.orderId)" class="border-b border-hairline hover:bg-surface-soft/50 transition-colors text-[14px] cursor-pointer">
-            <td class="p-5 font-mono text-primary font-bold">{{ order.orderId }}</td>
-            <td class="p-5">{{ order.customerId }}</td>
-            <td class="p-5 text-muted">{{ order.orderDate }}</td>
-            <td class="p-5 text-right font-bold">${{ order.totalAmount.toLocaleString() }}</td>
-            <td class="p-5 text-center">
-              <span v-if="order.returned === 'Yes'" class="bg-warning/10 text-warning px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-widest border border-warning/20">Returned</span>
-              <span v-else-if="order.returned === 'Cancelled'" class="bg-error/10 text-error px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-widest border border-error/20">Cancelled</span>
-              <span v-else class="bg-primary/10 text-primary px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-widest border border-primary/20">Completed</span>
-            </td>
-            <td v-if="isAdmin" class="p-5 text-right" @click.stop>
+      <div v-else v-bind="containerProps" class="h-[600px] overflow-y-auto">
+        <div v-bind="wrapperProps" class="divide-y divide-hairline">
+          <div 
+            v-for="item in virtualOrders" 
+            :key="item.data.orderId" 
+            @click="goToDetail(item.data.orderId)" 
+            class="grid items-center hover:bg-surface-soft/50 transition-colors text-[14px] cursor-pointer"
+            :class="isAdmin ? 'grid-cols-[1.5fr_1.5fr_1fr_1fr_1.5fr_1.5fr]' : 'grid-cols-[1.5fr_1.5fr_1fr_1fr_1.5fr]'"
+          >
+            <div class="p-5 font-mono text-primary font-bold truncate">{{ item.data.orderId }}</div>
+            <div class="p-5 truncate">{{ item.data.customerId }}</div>
+            <div class="p-5 text-muted truncate">{{ item.data.orderDate }}</div>
+            <div class="p-5 text-right font-bold truncate">${{ item.data.totalAmount.toLocaleString() }}</div>
+            <div class="p-5 flex justify-center">
+              <span v-if="item.data.returned === 'Yes'" class="bg-warning/10 text-warning px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-widest border border-warning/20 whitespace-nowrap">Returned</span>
+              <span v-else-if="item.data.returned === 'Cancelled'" class="bg-error/10 text-error px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-widest border border-error/20 whitespace-nowrap">Cancelled</span>
+              <span v-else class="bg-primary/10 text-primary px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-widest border border-primary/20 whitespace-nowrap">Completed</span>
+            </div>
+            <div v-if="isAdmin" class="p-5 text-right flex justify-end gap-4" @click.stop>
               <button 
-                v-if="order.returned !== 'Yes' && order.returned !== 'Cancelled'"
-                @click="triggerAction('return', order.orderId)" 
-                class="text-xs font-black uppercase text-muted hover:text-warning transition-colors mr-4">
+                v-if="item.data.returned !== 'Yes' && item.data.returned !== 'Cancelled'"
+                @click="triggerAction('return', item.data.orderId)" 
+                class="text-xs font-black uppercase text-muted hover:text-warning transition-colors">
                 Return
               </button>
               <button 
-                v-if="order.returned !== 'Cancelled'"
-                @click="triggerAction('cancel', order.orderId)" 
+                v-if="item.data.returned !== 'Cancelled'"
+                @click="triggerAction('cancel', item.data.orderId)" 
                 class="text-xs font-black uppercase text-muted hover:text-error transition-colors">
                 Cancel
               </button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <ConfirmModal 
@@ -76,6 +87,7 @@
 <script setup>
 import { ref, onMounted, reactive, computed } from 'vue'
 import { useRouter } from 'vue-router'
+import { useVirtualList } from '@vueuse/core'
 import api from '../api'
 import { hasRole } from '../auth'
 import ConfirmModal from '../components/ConfirmModal.vue'
@@ -85,6 +97,13 @@ const orders = ref([])
 const isLoading = ref(true)
 
 const isAdmin = computed(() => hasRole('admin'))
+
+const { list: virtualOrders, containerProps, wrapperProps } = useVirtualList(
+  orders,
+  {
+    itemHeight: 73
+  }
+)
 
 const modalState = reactive({
   isOpen: false,

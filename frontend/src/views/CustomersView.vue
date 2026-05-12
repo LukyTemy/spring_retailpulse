@@ -15,39 +15,52 @@
       </div>
     </div>
 
-    <div class="bg-surface-elevated rounded-lg shadow-soft border border-hairline overflow-x-auto">
-      <table class="w-full text-left border-collapse min-w-[600px]">
-        <thead>
-          <tr class="bg-surface-dark border-b border-hairline text-muted uppercase text-[12px] tracking-widest font-bold">
-            <th class="p-5">Customer ID</th>
-            <th class="p-5">Region</th>
-            <th class="p-5">Age</th>
-            <th v-if="isAdmin" class="p-5 text-right">Actions</th>
-          </tr>
-        </thead>
-        <tbody v-if="isLoading">
-          <tr v-for="i in 10" :key="i" class="border-b border-hairline">
-            <td v-for="j in (isAdmin ? 4 : 3)" :key="j" class="p-5">
-              <div class="h-4 bg-surface-soft rounded animate-pulse w-full max-w-[120px]"></div>
-            </td>
-          </tr>
-        </tbody>
-        <tbody v-else>
-          <tr v-for="customer in customers" :key="customer.customerId" @click="goToDetail(customer.customerId)" class="border-b border-hairline hover:bg-surface-soft/50 transition-colors text-[14px] cursor-pointer">
-            <td class="p-5 font-mono text-primary font-bold">{{ customer.customerId }}</td>
-            <td class="p-5">
-              <span class="bg-surface-dark border border-hairline px-3 py-1 rounded-md text-[11px] font-bold uppercase tracking-wider text-on-dark-soft">
-                {{ customer.region || 'N/A' }}
+    <div class="bg-surface-elevated rounded-lg shadow-soft border border-hairline overflow-hidden flex flex-col">
+      <div 
+        class="grid bg-surface-dark border-b border-hairline text-muted uppercase text-[12px] tracking-widest font-bold pr-4"
+        :class="isAdmin ? 'grid-cols-[1.5fr_1.5fr_1fr_1.5fr]' : 'grid-cols-[1.5fr_1.5fr_1fr]'"
+      >
+        <div class="p-5">Customer ID</div>
+        <div class="p-5">Region</div>
+        <div class="p-5">Age</div>
+        <div v-if="isAdmin" class="p-5 text-right">Actions</div>
+      </div>
+      
+      <div v-if="isLoading" class="divide-y divide-hairline">
+        <div 
+          v-for="i in 10" :key="i" 
+          class="grid items-center"
+          :class="isAdmin ? 'grid-cols-[1.5fr_1.5fr_1fr_1.5fr]' : 'grid-cols-[1.5fr_1.5fr_1fr]'"
+        >
+          <div v-for="j in (isAdmin ? 4 : 3)" :key="j" class="p-5">
+            <div class="h-4 bg-surface-soft rounded animate-pulse w-full max-w-[120px]" :class="{'ml-auto': isAdmin && j === 4}"></div>
+          </div>
+        </div>
+      </div>
+
+      <div v-else v-bind="containerProps" class="h-[600px] overflow-y-auto">
+        <div v-bind="wrapperProps" class="divide-y divide-hairline">
+          <div 
+            v-for="item in virtualCustomers" 
+            :key="item.data.customerId" 
+            @click="goToDetail(item.data.customerId)" 
+            class="grid items-center hover:bg-surface-soft/50 transition-colors text-[14px] cursor-pointer"
+            :class="isAdmin ? 'grid-cols-[1.5fr_1.5fr_1fr_1.5fr]' : 'grid-cols-[1.5fr_1.5fr_1fr]'"
+          >
+            <div class="p-5 font-mono text-primary font-bold truncate">{{ item.data.customerId }}</div>
+            <div class="p-5 flex items-center">
+              <span class="bg-surface-dark border border-hairline px-3 py-1 rounded-md text-[11px] font-bold uppercase tracking-wider text-on-dark-soft whitespace-nowrap">
+                {{ item.data.region || 'N/A' }}
               </span>
-            </td>
-            <td class="p-5">{{ customer.age || 'N/A' }}</td>
-            <td v-if="isAdmin" class="p-5 text-right" @click.stop>
-              <button @click="openEditModal(customer)" class="text-xs font-black uppercase text-muted hover:text-on-dark transition-colors mr-4">Edit</button>
-              <button @click="handleDelete(customer.customerId)" class="text-xs font-black uppercase text-error/60 hover:text-error transition-colors">Delete</button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+            </div>
+            <div class="p-5 truncate">{{ item.data.age || 'N/A' }}</div>
+            <div v-if="isAdmin" class="p-5 text-right flex justify-end gap-4" @click.stop>
+              <button @click="openEditModal(item.data)" class="text-xs font-black uppercase text-muted hover:text-on-dark transition-colors">Edit</button>
+              <button @click="handleDelete(item.data.customerId)" class="text-xs font-black uppercase text-error/60 hover:text-error transition-colors">Delete</button>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <CustomerModal 
@@ -70,6 +83,7 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
+import { useVirtualList } from '@vueuse/core'
 import api from '../api'
 import { hasRole } from '../auth'
 import CustomerModal from '../components/CustomerModal.vue'
@@ -84,6 +98,13 @@ const selectedCustomer = ref(null)
 const idToDelete = ref(null)
 
 const isAdmin = computed(() => hasRole('admin'))
+
+const { list: virtualCustomers, containerProps, wrapperProps } = useVirtualList(
+  customers,
+  {
+    itemHeight: 73
+  }
+)
 
 const fetchCustomers = async () => {
   isLoading.value = true

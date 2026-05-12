@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@vueuse/core": "^14.3.0",
     "apexcharts": "^3.48.0",
     "axios": "^1.6.8",
     "keycloak-js": "^24.0.2",
