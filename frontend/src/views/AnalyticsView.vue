@@ -192,7 +192,7 @@ const categoryOptions = ref({
 
 const fetchRegions = async () => {
   try {
-    const res = await api.get('/api/v1/analytics/regions')
+    const res = await api.get('/analytics/regions')
     availableRegions.value = res.data.items || []
   } catch (err) {
   }
@@ -213,11 +213,11 @@ const fetchData = async () => {
     const qs = buildQueryString()
     
     const [riskRes, latRes, trendsRes, catRes, topCustRes] = await Promise.all([
-      api.get(`/api/v1/analytics/risk-assessment${qs}`),
-      api.get(`/api/v1/analytics/delivery-report${qs}`),
-      api.get(`/api/v1/analytics/seasonal-trends${qs}`),
-      api.get(`/api/v1/analytics/category-performance${qs}`),
-      api.get(`/api/v1/analytics/top-customers${qs}`)
+      api.get(`/analytics/risk-assessment${qs}`),
+      api.get(`/analytics/delivery-report${qs}`),
+      api.get(`/analytics/seasonal-trends${qs}`),
+      api.get(`/analytics/category-performance${qs}`),
+      api.get(`/analytics/top-customers${qs}`)
     ])
 
     const risks = riskRes.data.items || []
@@ -251,7 +251,7 @@ const fetchData = async () => {
         const p = new URLSearchParams()
         if (filters.value.startDate) p.append('startDate', filters.value.startDate)
         if (filters.value.endDate) p.append('endDate', filters.value.endDate)
-        return api.get(`/api/v1/analytics/profit/${r}?${p.toString()}`)
+        return api.get(`/analytics/profit/${r}?${p.toString()}`)
       })
       
       const regionResults = await Promise.all(regionPromises)
@@ -264,7 +264,7 @@ const fetchData = async () => {
       maxRegionalProfit.value = highestProfit === -Infinity ? 0 : highestProfit
       topRegion.value = bestRegion
     } else {
-      const profitRes = await api.get(`/api/v1/analytics/profit/${filters.value.region}${qs}`)
+      const profitRes = await api.get(`/analytics/profit/${filters.value.region}${qs}`)
       maxRegionalProfit.value = profitRes.data.content?.netProfitability || 0
       topRegion.value = filters.value.region
     }
@@ -280,7 +280,7 @@ const fetchClv = async () => {
   clvError.value = ''
   clvResult.value = null
   try {
-    const res = await api.get(`/api/v1/analytics/clv/${clvQuery.value}`)
+    const res = await api.get(`/analytics/clv/${clvQuery.value}`)
     clvResult.value = res.data.content
   } catch (err) {
     clvError.value = 'Customer not found or has no orders.'
