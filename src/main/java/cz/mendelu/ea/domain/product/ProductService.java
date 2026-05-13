@@ -5,6 +5,8 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,6 +30,7 @@ public class ProductService {
     return products;
   }
 
+  @Cacheable(value = "products", key = "{#page, #search, #sort, #direction}")
   public List<Product> getProducts(int page, String search, String sort, String direction) {
     int normalizedPage = normalizePage(page);
     long skip = (long) (normalizedPage - 1) * PAGE_SIZE;
@@ -44,19 +47,23 @@ public class ProductService {
     return Math.max(page, DEFAULT_PAGE);
   }
 
+  @Cacheable(value = "product", key = "#id")
   public Optional<Product> getProduct(String id) {
     return repository.findById(id);
   }
 
+  @CacheEvict(value = {"products", "product"}, allEntries = true)
   public Product createProduct(Product product) {
     return repository.save(product);
   }
 
+  @CacheEvict(value = {"products", "product"}, allEntries = true)
   public Product updateProduct(String id, Product product) {
     product.setProductId(id);
     return repository.save(product);
   }
 
+  @CacheEvict(value = {"products", "product"}, allEntries = true)
   @Transactional
   public void deleteProduct(String id) {
     repository
