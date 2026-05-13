@@ -3,7 +3,7 @@ import Keycloak from 'keycloak-js'
 const keycloak = new Keycloak({
   url: import.meta.env.VITE_KEYCLOAK_URL || 'http://localhost:8091',
   realm: import.meta.env.VITE_KEYCLOAK_REALM || 'EA',
-  clientId: import.meta.env.VITE_KEYCLOAK_CLIENT_ID || 'spring-app-client'
+  clientId: import.meta.env.VITE_KEYCLOAK_CLIENT_ID || 'ea-client'
 })
 
 export const initAuth = (onAuthenticated) => {

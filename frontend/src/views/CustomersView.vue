@@ -97,7 +97,7 @@ const isDeleteModalOpen = ref(false)
 const selectedCustomer = ref(null)
 const idToDelete = ref(null)
 
-const isAdmin = computed(() => hasRole('admin'))
+const isAdmin = computed(() => hasRole('SUPERADMIN'))
 
 const { list: virtualCustomers, containerProps, wrapperProps } = useVirtualList(
   customers,

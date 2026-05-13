@@ -96,7 +96,7 @@ const router = useRouter()
 const orders = ref([])
 const isLoading = ref(true)
 
-const isAdmin = computed(() => hasRole('admin'))
+const isAdmin = computed(() => hasRole('SUPERADMIN'))
 
 const { list: virtualOrders, containerProps, wrapperProps } = useVirtualList(
   orders,

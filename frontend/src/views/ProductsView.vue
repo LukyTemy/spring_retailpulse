@@ -153,7 +153,7 @@ const search = ref('')
 const sort = ref('productId')
 const direction = ref('asc')
 
-const isAdmin = computed(() => hasRole('admin'))
+const isAdmin = computed(() => hasRole('SUPERADMIN'))
 const hasNextPage = computed(() => products.value.length === pageSize)
 
 const { list: virtualProducts, containerProps, wrapperProps } = useVirtualList(
