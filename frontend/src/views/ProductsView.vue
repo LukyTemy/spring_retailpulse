@@ -16,6 +16,39 @@
     </div>
 
     <div class="bg-surface-elevated rounded-lg shadow-soft border border-hairline overflow-hidden flex flex-col">
+      <div class="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_180px_140px_auto] gap-3 p-4 border-b border-hairline bg-surface-dark">
+        <input
+          v-model="search"
+          @keyup.enter="applyFilters"
+          type="search"
+          placeholder="Search products"
+          class="h-[44px] bg-surface-elevated border border-hairline rounded-md px-4 text-sm text-on-dark placeholder:text-muted focus:outline-none focus:border-primary"
+        />
+        <select
+          v-model="sort"
+          @change="applyFilters"
+          class="h-[44px] bg-surface-elevated border border-hairline rounded-md px-4 text-sm text-on-dark focus:outline-none focus:border-primary"
+        >
+          <option value="productId">Product ID</option>
+          <option value="category">Category</option>
+        </select>
+        <select
+          v-model="direction"
+          @change="applyFilters"
+          class="h-[44px] bg-surface-elevated border border-hairline rounded-md px-4 text-sm text-on-dark focus:outline-none focus:border-primary"
+        >
+          <option value="asc">Ascending</option>
+          <option value="desc">Descending</option>
+        </select>
+        <button
+          @click="applyFilters"
+          :disabled="isLoading"
+          class="h-[44px] bg-primary text-on-primary px-6 rounded-md font-black text-xs uppercase transition-colors hover:bg-primary-active disabled:opacity-50"
+        >
+          Search
+        </button>
+      </div>
+
       <div 
         class="grid bg-surface-dark border-b border-hairline text-muted uppercase text-[12px] tracking-widest font-bold pr-4"
         :class="isAdmin ? 'grid-cols-[1.5fr_2fr_1.5fr]' : 'grid-cols-[1.5fr_2fr]'"
@@ -59,6 +92,26 @@
           </div>
         </div>
       </div>
+
+      <div class="flex items-center justify-between gap-4 p-4 border-t border-hairline bg-surface-dark">
+        <button
+          @click="previousPage"
+          :disabled="isLoading || currentPage <= 1"
+          class="h-[40px] px-4 rounded-md border border-hairline bg-surface-elevated text-xs font-black uppercase text-on-dark transition-colors hover:border-primary disabled:opacity-40"
+        >
+          Previous
+        </button>
+        <span class="text-muted text-xs font-bold uppercase tracking-widest">
+          Page {{ currentPage }}
+        </span>
+        <button
+          @click="nextPage"
+          :disabled="isLoading || !hasNextPage"
+          class="h-[40px] px-4 rounded-md border border-hairline bg-surface-elevated text-xs font-black uppercase text-on-dark transition-colors hover:border-primary disabled:opacity-40"
+        >
+          Next
+        </button>
+      </div>
     </div>
 
     <ProductModal 
@@ -94,8 +147,14 @@ const isModalOpen = ref(false)
 const isDeleteModalOpen = ref(false)
 const selectedProduct = ref(null)
 const idToDelete = ref(null)
+const currentPage = ref(1)
+const pageSize = 10
+const search = ref('')
+const sort = ref('productId')
+const direction = ref('asc')
 
 const isAdmin = computed(() => hasRole('admin'))
+const hasNextPage = computed(() => products.value.length === pageSize)
 
 const { list: virtualProducts, containerProps, wrapperProps } = useVirtualList(
   products,
@@ -107,12 +166,37 @@ const { list: virtualProducts, containerProps, wrapperProps } = useVirtualList(
 const fetchProducts = async () => {
   isLoading.value = true
   try {
-    const res = await api.get('/products')
+    const res = await api.get('/products', {
+      params: {
+        page: currentPage.value,
+        search: search.value || undefined,
+        sort: sort.value,
+        direction: direction.value
+      }
+    })
     products.value = res.data.items || []
+    currentPage.value = res.data.page || currentPage.value
   } catch (error) {
   } finally {
     isLoading.value = false
   }
+}
+
+const applyFilters = async () => {
+  currentPage.value = 1
+  await fetchProducts()
+}
+
+const previousPage = async () => {
+  if (currentPage.value <= 1) return
+  currentPage.value -= 1
+  await fetchProducts()
+}
+
+const nextPage = async () => {
+  if (!hasNextPage.value) return
+  currentPage.value += 1
+  await fetchProducts()
 }
 
 const goToDetail = (id) => {
