@@ -1,0 +1,43 @@
+@host = http://localhost:8080
+@contentType = application/json
+@token = REPLACE_WITH_BEARER_TOKEN
+
+### CUSTOMERS
+
+### Get all customers
+GET {{host}}/customers
+Authorization: Bearer {{token}}
+
+### Get customer by id
+GET {{host}}/customers/C1
+Authorization: Bearer {{token}}
+
+### Get non-existing customer by id
+GET {{host}}/customers/C999999
+Authorization: Bearer {{token}}
+
+### Create customer
+POST {{host}}/customers/C-DEBUG
+Content-Type: {{contentType}}
+Authorization: Bearer {{token}}
+
+{
+  "age": 34,
+  "gender": "Female",
+  "region": "Central"
+}
+
+### Update customer
+PUT {{host}}/customers/C-DEBUG
+Content-Type: {{contentType}}
+Authorization: Bearer {{token}}
+
+{
+  "age": 35,
+  "gender": "Female",
+  "region": "West"
+}
+
+### Delete customer
+DELETE {{host}}/customers/C-DEBUG
+Authorization: Bearer {{token}}

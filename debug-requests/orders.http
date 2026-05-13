@@ -1,0 +1,69 @@
+@host = http://localhost:8080
+@contentType = application/json
+@token = REPLACE_WITH_BEARER_TOKEN
+
+### ORDERS
+
+### Get all orders
+GET {{host}}/orders
+Authorization: Bearer {{token}}
+
+### Get order by id
+GET {{host}}/orders/O1
+Authorization: Bearer {{token}}
+
+### Get non-existing order by id
+GET {{host}}/orders/O999999
+Authorization: Bearer {{token}}
+
+### Create order
+POST {{host}}/orders/O-DEBUG
+Content-Type: {{contentType}}
+Authorization: Bearer {{token}}
+
+{
+  "customerId": "C1",
+  "productId": "P1",
+  "price": 100.00,
+  "discount": 10.00,
+  "quantity": 2,
+  "paymentMethod": "Card",
+  "orderDate": "2026-01-15",
+  "deliveryTimeDays": 3,
+  "returned": "No",
+  "totalAmount": 180.00,
+  "shippingCost": 12.00,
+  "profitMargin": 20.00
+}
+
+### Update order
+PUT {{host}}/orders/O-DEBUG
+Content-Type: {{contentType}}
+Authorization: Bearer {{token}}
+
+{
+  "customerId": "C1",
+  "productId": "P1",
+  "price": 120.00,
+  "discount": 5.00,
+  "quantity": 1,
+  "paymentMethod": "Card",
+  "orderDate": "2026-01-16",
+  "deliveryTimeDays": 4,
+  "returned": "No",
+  "totalAmount": 114.00,
+  "shippingCost": 10.00,
+  "profitMargin": 18.00
+}
+
+### Mark order as returned
+PUT {{host}}/orders/O-DEBUG/return
+Authorization: Bearer {{token}}
+
+### Cancel order
+PUT {{host}}/orders/O-DEBUG/cancel
+Authorization: Bearer {{token}}
+
+### Delete order
+DELETE {{host}}/orders/O-DEBUG
+Authorization: Bearer {{token}}
