@@ -133,10 +133,16 @@ const openEditModal = (customer) => {
 
 const handleSave = async (formData, isEdit) => {
   try {
+    const request = {
+      age: formData.age,
+      gender: formData.gender,
+      region: formData.region
+    }
+
     if (isEdit) {
-      await api.put(`/customers/${formData.customerId}`, formData)
+      await api.put(`/customers/${formData.customerId}`, request)
     } else {
-      await api.post(`/customers`, formData)
+      await api.post(`/customers/${formData.customerId}`, request)
     }
     await fetchCustomers()
   } catch (error) {
