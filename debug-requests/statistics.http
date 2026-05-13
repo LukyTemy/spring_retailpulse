@@ -1,2 +1,30 @@
-### Get statistics
-GET http://localhost:8090/statistics
+@host = http://localhost:8080
+@token = REPLACE_WITH_BEARER_TOKEN
+
+### Analytics - Regional Profitability
+GET {{host}}/api/v1/analytics/profit/Central
+Authorization: Bearer {{token}}
+
+### Analytics - Top Customers
+GET {{host}}/api/v1/analytics/top-customers
+Authorization: Bearer {{token}}
+
+### Analytics - Category Performance
+GET {{host}}/api/v1/analytics/category-performance
+Authorization: Bearer {{token}}
+
+### Analytics - Delivery Report
+GET {{host}}/api/v1/analytics/delivery-report
+Authorization: Bearer {{token}}
+
+### Analytics - Risk Assessment
+GET {{host}}/api/v1/analytics/risk-assessment
+Authorization: Bearer {{token}}
+
+### Analytics - Customer CLV
+GET {{host}}/api/v1/analytics/clv/C1
+Authorization: Bearer {{token}}
+
+### Analytics - Seasonal Trends
+GET {{host}}/api/v1/analytics/seasonal-trends
+Authorization: Bearer {{token}}

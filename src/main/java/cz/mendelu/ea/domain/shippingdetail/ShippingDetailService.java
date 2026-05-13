@@ -21,11 +21,11 @@ public class ShippingDetailService {
   }
 
   public Optional<ShippingDetail> getShippingDetail(Long id) {
-    return repository.findById(id);
+    return repository.findDetailedById(id);
   }
 
   public Optional<ShippingDetail> getShippingDetailByOrderId(String orderId) {
-    return repository.findByOrder_OrderId(orderId);
+    return repository.findDetailedByOrderId(orderId);
   }
 
   public ShippingDetail createShippingDetail(ShippingDetail shippingDetail) {

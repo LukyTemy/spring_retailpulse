@@ -23,7 +23,7 @@ public class OrderService {
   }
 
   public Optional<Order> getOrder(String id) {
-    return repository.findById(id);
+    return repository.findDetailedById(id);
   }
 
   @Transactional

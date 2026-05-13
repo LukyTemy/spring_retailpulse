@@ -21,7 +21,7 @@ public class OrderItemService {
   }
 
   public Optional<OrderItem> getOrderItem(Long id) {
-    return repository.findById(id);
+    return repository.findDetailedById(id);
   }
 
   public OrderItem createOrderItem(OrderItem orderItem) {
