@@ -1,0 +1,59 @@
+@host = http://localhost:8080
+@contentType = application/json
+@token = REPLACE_WITH_BEARER_TOKEN
+
+### PRODUCTS
+
+### Get products
+GET {{host}}/products
+Authorization: Bearer {{token}}
+
+### Get products first page
+GET {{host}}/products?page=1
+Authorization: Bearer {{token}}
+
+### Get products second page
+GET {{host}}/products?page=2
+Authorization: Bearer {{token}}
+
+### Search products
+GET {{host}}/products?search=Electronics
+Authorization: Bearer {{token}}
+
+### Sort products by category ascending
+GET {{host}}/products?sort=category&direction=asc
+Authorization: Bearer {{token}}
+
+### Sort products by category descending
+GET {{host}}/products?sort=category&direction=desc
+Authorization: Bearer {{token}}
+
+### Search and sort products
+GET {{host}}/products?page=1&search=home&sort=category&direction=asc
+Authorization: Bearer {{token}}
+
+### Get product by id
+GET {{host}}/products/P1
+Authorization: Bearer {{token}}
+
+### Create product
+POST {{host}}/products
+Content-Type: {{contentType}}
+Authorization: Bearer {{token}}
+
+{
+  "category": "Books"
+}
+
+### Update product
+PUT {{host}}/products/P1
+Content-Type: {{contentType}}
+Authorization: Bearer {{token}}
+
+{
+  "category": "Gaming"
+}
+
+### Delete product
+DELETE {{host}}/products/P1
+Authorization: Bearer {{token}}
