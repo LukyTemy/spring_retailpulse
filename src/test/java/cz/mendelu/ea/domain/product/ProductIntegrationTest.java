@@ -46,7 +46,55 @@ class ProductIntegrationTest {
         .then()
         .statusCode(200)
         .body("items.size()", is(2))
+        .body("page", is(1))
         .body("items.productId", containsInAnyOrder("P1", "P2"));
+  }
+
+  @Test
+  void testGetProductsSearchByCategory() {
+    var token = auth.login("admin-test");
+    given()
+        .auth()
+        .oauth2(token)
+        .queryParam("search", "electro")
+        .when()
+        .get("/products")
+        .then()
+        .statusCode(200)
+        .body("items.size()", is(1))
+        .body("items[0].productId", is("P1"))
+        .body("items[0].category", is("Electronics"))
+        .body("page", is(1));
+  }
+
+  @Test
+  void testGetProductsSortByCategoryDescending() {
+    var token = auth.login("admin-test");
+    given()
+        .auth()
+        .oauth2(token)
+        .queryParam("sort", "category")
+        .queryParam("direction", "desc")
+        .when()
+        .get("/products")
+        .then()
+        .statusCode(200)
+        .body("items.category", contains("Home", "Electronics"));
+  }
+
+  @Test
+  void testGetProductsSecondPage() {
+    var token = auth.login("admin-test");
+    given()
+        .auth()
+        .oauth2(token)
+        .queryParam("page", 2)
+        .when()
+        .get("/products")
+        .then()
+        .statusCode(200)
+        .body("items.size()", is(0))
+        .body("page", is(2));
   }
 
   @Test
