@@ -1,5 +1,6 @@
 package cz.mendelu.ea.domain.customer;
 
+import cz.mendelu.ea.utils.pagination.Pagination;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -18,6 +19,14 @@ public class CustomerService {
     List<Customer> customers = new ArrayList<>();
     repository.findAll().forEach(customers::add);
     return customers;
+  }
+
+  public List<Customer> getCustomers(int page) {
+    return Pagination.page(getAllCustomers(), page);
+  }
+
+  public int normalizePage(int page) {
+    return Pagination.normalizePage(page);
   }
 
   public Optional<Customer> getCustomer(String id) {

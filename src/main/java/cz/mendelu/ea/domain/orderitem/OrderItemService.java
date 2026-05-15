@@ -1,5 +1,6 @@
 package cz.mendelu.ea.domain.orderitem;
 
+import cz.mendelu.ea.utils.pagination.Pagination;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -18,6 +19,14 @@ public class OrderItemService {
     List<OrderItem> orderItems = new ArrayList<>();
     repository.findAll().forEach(orderItems::add);
     return orderItems;
+  }
+
+  public List<OrderItem> getOrderItems(int page) {
+    return Pagination.page(getAllOrderItems(), page);
+  }
+
+  public int normalizePage(int page) {
+    return Pagination.normalizePage(page);
   }
 
   public Optional<OrderItem> getOrderItem(Long id) {

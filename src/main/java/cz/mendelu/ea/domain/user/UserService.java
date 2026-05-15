@@ -1,5 +1,6 @@
 package cz.mendelu.ea.domain.user;
 
+import cz.mendelu.ea.utils.pagination.Pagination;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -18,6 +19,14 @@ public class UserService {
     List<User> users = new ArrayList<>();
     repository.findAll().forEach(users::add);
     return users;
+  }
+
+  public List<User> getUsers(int page) {
+    return Pagination.page(getAllUsers(), page);
+  }
+
+  public int normalizePage(int page) {
+    return Pagination.normalizePage(page);
   }
 
   public Optional<User> getUser(Long id) {

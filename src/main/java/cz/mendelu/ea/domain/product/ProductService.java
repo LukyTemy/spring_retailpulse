@@ -1,5 +1,6 @@
 package cz.mendelu.ea.domain.product;
 
+import cz.mendelu.ea.utils.pagination.Pagination;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -13,8 +14,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class ProductService {
 
-  private static final int DEFAULT_PAGE = 1;
-  private static final int PAGE_SIZE = 10;
   private static final String SORT_CATEGORY = "category";
   private static final String DIRECTION_DESC = "desc";
 
@@ -33,18 +32,18 @@ public class ProductService {
   @Cacheable(value = "products", key = "{#page, #search, #sort, #direction}")
   public List<Product> getProducts(int page, String search, String sort, String direction) {
     int normalizedPage = normalizePage(page);
-    long skip = (long) (normalizedPage - 1) * PAGE_SIZE;
 
-    return getAllProducts().stream()
-        .filter(product -> matchesSearch(product, search))
-        .sorted(productComparator(sort, direction))
-        .skip(skip)
-        .limit(PAGE_SIZE)
-        .toList();
+    List<Product> products =
+        getAllProducts().stream()
+            .filter(product -> matchesSearch(product, search))
+            .sorted(productComparator(sort, direction))
+            .toList();
+
+    return Pagination.page(products, normalizedPage);
   }
 
   public int normalizePage(int page) {
-    return Math.max(page, DEFAULT_PAGE);
+    return Pagination.normalizePage(page);
   }
 
   @Cacheable(value = "product", key = "#id")

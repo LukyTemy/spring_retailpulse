@@ -27,6 +27,17 @@ class CustomerServiceUnitTest {
   }
 
   @Test
+  void getCustomersReturnsRequestedPage() {
+    when(repository.findAll()).thenReturn(customers(12));
+
+    List<Customer> result = service.getCustomers(2);
+
+    assertThat(result).extracting(Customer::getCustomerId).containsExactly("C11", "C12");
+    assertThat(service.normalizePage(0)).isEqualTo(1);
+    verify(repository).findAll();
+  }
+
+  @Test
   void getCustomerDelegatesToRepository() {
     Customer c1 = new Customer("C1", 30, "Female", "Central");
     when(repository.findById("C1")).thenReturn(Optional.of(c1));
@@ -64,5 +75,11 @@ class CustomerServiceUnitTest {
     service.deleteCustomer("C11");
 
     verify(repository).deleteById("C11");
+  }
+
+  private List<Customer> customers(int count) {
+    return java.util.stream.IntStream.rangeClosed(1, count)
+        .mapToObj(number -> new Customer(String.format("C%02d", number), 30, "Female", "Central"))
+        .toList();
   }
 }

@@ -1,5 +1,6 @@
 package cz.mendelu.ea.domain.shippingdetail;
 
+import cz.mendelu.ea.utils.pagination.Pagination;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -18,6 +19,14 @@ public class ShippingDetailService {
     List<ShippingDetail> shippingDetails = new ArrayList<>();
     repository.findAll().forEach(shippingDetails::add);
     return shippingDetails;
+  }
+
+  public List<ShippingDetail> getShippingDetails(int page) {
+    return Pagination.page(getAllShippingDetails(), page);
+  }
+
+  public int normalizePage(int page) {
+    return Pagination.normalizePage(page);
   }
 
   public Optional<ShippingDetail> getShippingDetail(Long id) {

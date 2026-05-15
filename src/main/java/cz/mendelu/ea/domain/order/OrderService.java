@@ -1,6 +1,7 @@
 package cz.mendelu.ea.domain.order;
 
 import cz.mendelu.ea.utils.exceptions.NotFoundException;
+import cz.mendelu.ea.utils.pagination.Pagination;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -20,6 +21,14 @@ public class OrderService {
     List<Order> orders = new ArrayList<>();
     repository.findAll().forEach(orders::add);
     return orders;
+  }
+
+  public List<Order> getOrders(int page) {
+    return Pagination.page(getAllOrders(), page);
+  }
+
+  public int normalizePage(int page) {
+    return Pagination.normalizePage(page);
   }
 
   public Optional<Order> getOrder(String id) {

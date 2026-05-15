@@ -29,27 +29,38 @@ class ShippingDetailServiceUnitTest {
   }
 
   @Test
+  void getShippingDetailsReturnsRequestedPage() {
+    when(repository.findAll()).thenReturn(shippingDetails(12));
+
+    List<ShippingDetail> result = service.getShippingDetails(2);
+
+    assertThat(result).extracting(ShippingDetail::getShippingDetailId).containsExactly(11L, 12L);
+    assertThat(service.normalizePage(0)).isEqualTo(1);
+    verify(repository).findAll();
+  }
+
+  @Test
   void getShippingDetailDelegatesToRepository() {
     ShippingDetail detail = new ShippingDetail();
     detail.setShippingDetailId(8L);
-    when(repository.findById(8L)).thenReturn(Optional.of(detail));
+    when(repository.findDetailedById(8L)).thenReturn(Optional.of(detail));
 
     Optional<ShippingDetail> result = service.getShippingDetail(8L);
 
     assertThat(result).contains(detail);
-    verify(repository).findById(8L);
+    verify(repository).findDetailedById(8L);
   }
 
   @Test
   void getShippingDetailByOrderIdDelegatesToRepository() {
     ShippingDetail detail = new ShippingDetail();
     detail.setShippingDetailId(9L);
-    when(repository.findByOrder_OrderId("O-1")).thenReturn(Optional.of(detail));
+    when(repository.findDetailedByOrderId("O-1")).thenReturn(Optional.of(detail));
 
     Optional<ShippingDetail> result = service.getShippingDetailByOrderId("O-1");
 
     assertThat(result).contains(detail);
-    verify(repository).findByOrder_OrderId("O-1");
+    verify(repository).findDetailedByOrderId("O-1");
   }
 
   @Test
@@ -79,5 +90,16 @@ class ShippingDetailServiceUnitTest {
     service.deleteShippingDetail(77L);
 
     verify(repository).deleteById(77L);
+  }
+
+  private List<ShippingDetail> shippingDetails(int count) {
+    return java.util.stream.IntStream.rangeClosed(1, count)
+        .mapToObj(
+            number -> {
+              ShippingDetail detail = new ShippingDetail();
+              detail.setShippingDetailId((long) number);
+              return detail;
+            })
+        .toList();
   }
 }

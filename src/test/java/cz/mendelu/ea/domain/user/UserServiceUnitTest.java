@@ -27,6 +27,17 @@ class UserServiceUnitTest {
   }
 
   @Test
+  void getUsersReturnsRequestedPage() {
+    when(repository.findAll()).thenReturn(users(12));
+
+    List<User> result = service.getUsers(2);
+
+    assertThat(result).extracting(User::getId).containsExactly(11L, 12L);
+    assertThat(service.normalizePage(0)).isEqualTo(1);
+    verify(repository).findAll();
+  }
+
+  @Test
   void getUserDelegatesToRepository() {
     User user = new User("john", "john@example.com", "h1", "OFFICER");
     user.setId(7L);
@@ -65,5 +76,17 @@ class UserServiceUnitTest {
     service.deleteUser(77L);
 
     verify(repository).deleteById(77L);
+  }
+
+  private List<User> users(int count) {
+    return java.util.stream.IntStream.rangeClosed(1, count)
+        .mapToObj(
+            number -> {
+              User user =
+                  new User("user" + number, "user" + number + "@example.com", "h", "OFFICER");
+              user.setId((long) number);
+              return user;
+            })
+        .toList();
   }
 }

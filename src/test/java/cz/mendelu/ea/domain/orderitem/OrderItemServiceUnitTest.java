@@ -29,15 +29,26 @@ class OrderItemServiceUnitTest {
   }
 
   @Test
+  void getOrderItemsReturnsRequestedPage() {
+    when(repository.findAll()).thenReturn(orderItems(12));
+
+    List<OrderItem> result = service.getOrderItems(2);
+
+    assertThat(result).extracting(OrderItem::getOrderItemId).containsExactly(11L, 12L);
+    assertThat(service.normalizePage(0)).isEqualTo(1);
+    verify(repository).findAll();
+  }
+
+  @Test
   void getOrderItemDelegatesToRepository() {
     OrderItem item = new OrderItem();
     item.setOrderItemId(10L);
-    when(repository.findById(10L)).thenReturn(Optional.of(item));
+    when(repository.findDetailedById(10L)).thenReturn(Optional.of(item));
 
     Optional<OrderItem> result = service.getOrderItem(10L);
 
     assertThat(result).contains(item);
-    verify(repository).findById(10L);
+    verify(repository).findDetailedById(10L);
   }
 
   @Test
@@ -67,5 +78,16 @@ class OrderItemServiceUnitTest {
     service.deleteOrderItem(44L);
 
     verify(repository).deleteById(44L);
+  }
+
+  private List<OrderItem> orderItems(int count) {
+    return java.util.stream.IntStream.rangeClosed(1, count)
+        .mapToObj(
+            number -> {
+              OrderItem item = new OrderItem();
+              item.setOrderItemId((long) number);
+              return item;
+            })
+        .toList();
   }
 }
