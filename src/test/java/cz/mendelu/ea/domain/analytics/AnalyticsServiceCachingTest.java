@@ -130,6 +130,7 @@ class AnalyticsServiceCachingTest {
   void analyticsCacheIsEvictedByEntityMutations() {
     assertAnalyticsCacheEvictedBy(() -> customerService.createCustomer(customer("C9", "East")));
     assertAnalyticsCacheEvictedBy(() -> orderService.updateOrder("O9", order("OLD", null, null)));
+    when(orderItemRepository.existsById(9L)).thenReturn(true);
     assertAnalyticsCacheEvictedBy(() -> orderItemService.deleteOrderItem(9L));
     assertAnalyticsCacheEvictedBy(() -> productService.createProduct(product("P9", "Home")));
     assertAnalyticsCacheEvictedBy(

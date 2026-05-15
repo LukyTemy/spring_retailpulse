@@ -152,6 +152,76 @@ class ProductIntegrationTest {
   }
 
   @Test
+  void testGetProducts_Unauthorized() {
+    given().when().get("/products").then().statusCode(401);
+  }
+
+  @Test
+  void testCreateProduct_Unauthorized() {
+    given()
+        .contentType("application/json")
+        .body("{\"category\": \"Books\"}")
+        .when()
+        .post("/products")
+        .then()
+        .statusCode(401);
+  }
+
+  @Test
+  void testCreateProduct_ForbiddenForOfficer() {
+    var token = auth.login("officer-test");
+    given()
+        .auth()
+        .oauth2(token)
+        .contentType("application/json")
+        .body("{\"category\": \"Books\"}")
+        .when()
+        .post("/products")
+        .then()
+        .statusCode(403);
+  }
+
+  @Test
+  void testGetProducts_AllowedForOfficer() {
+    var token = auth.login("officer-test");
+    given().auth().oauth2(token).when().get("/products").then().statusCode(200);
+  }
+
+  @Test
+  void testGetProductById_NotFound() {
+    var token = auth.login("admin-test");
+    given().auth().oauth2(token).when().get("/products/UNKNOWN").then().statusCode(404);
+  }
+
+  @Test
+  void testUpdateProduct_NotFound() {
+    var token = auth.login("admin-test");
+    given()
+        .auth()
+        .oauth2(token)
+        .contentType("application/json")
+        .body("{\"category\": \"Gaming\"}")
+        .when()
+        .put("/products/UNKNOWN")
+        .then()
+        .statusCode(404);
+  }
+
+  @Test
+  void testCreateProduct_MissingCategory_BadRequest() {
+    var token = auth.login("admin-test");
+    given()
+        .auth()
+        .oauth2(token)
+        .contentType("application/json")
+        .body("{}")
+        .when()
+        .post("/products")
+        .then()
+        .statusCode(400);
+  }
+
+  @Test
   void testDeleteProduct() {
     var token = auth.login("admin-test");
 

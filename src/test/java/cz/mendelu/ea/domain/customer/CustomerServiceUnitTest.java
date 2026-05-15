@@ -115,6 +115,7 @@ class CustomerServiceUnitTest {
 
   @Test
   void deleteCustomerDelegatesToRepository() {
+    when(repository.existsById("C11")).thenReturn(true);
     service.deleteCustomer("C11");
 
     verify(repository).deleteById("C11");

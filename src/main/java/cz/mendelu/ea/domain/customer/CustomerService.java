@@ -1,5 +1,6 @@
 package cz.mendelu.ea.domain.customer;
 
+import cz.mendelu.ea.utils.exceptions.NotFoundException;
 import cz.mendelu.ea.utils.pagination.Pagination;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -63,6 +64,7 @@ public class CustomerService {
 
   @CacheEvict(value = {"customers", "customer", "analytics"}, allEntries = true)
   public void deleteCustomer(String id) {
+    if (!repository.existsById(id)) throw new NotFoundException();
     repository.deleteById(id);
   }
 
