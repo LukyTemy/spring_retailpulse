@@ -5,6 +5,8 @@ import cz.mendelu.ea.utils.pagination.Pagination;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,6 +25,7 @@ public class OrderService {
     return orders;
   }
 
+  @Cacheable(value = "orders", key = "#page")
   public List<Order> getOrders(int page) {
     return Pagination.page(getAllOrders(), page);
   }
@@ -31,21 +34,25 @@ public class OrderService {
     return Pagination.normalizePage(page);
   }
 
+  @Cacheable(value = "order", key = "#id")
   public Optional<Order> getOrder(String id) {
     return repository.findDetailedById(id);
   }
 
+  @CacheEvict(value = {"orders", "order", "analytics"}, allEntries = true)
   @Transactional
   public Order createOrder(Order order) {
     return repository.save(order);
   }
 
+  @CacheEvict(value = {"orders", "order", "analytics"}, allEntries = true)
   @Transactional
   public Order updateOrder(String id, Order order) {
     order.setOrderId(id);
     return repository.save(order);
   }
 
+  @CacheEvict(value = {"orders", "order", "analytics"}, allEntries = true)
   @Transactional
   public Order markAsReturned(String id) {
     Order order = repository.findById(id).orElseThrow(NotFoundException::new);
@@ -53,6 +60,7 @@ public class OrderService {
     return repository.save(order);
   }
 
+  @CacheEvict(value = {"orders", "order", "analytics"}, allEntries = true)
   @Transactional
   public Order cancelOrder(String id) {
     Order order = repository.findById(id).orElseThrow(NotFoundException::new);
@@ -60,6 +68,7 @@ public class OrderService {
     return repository.save(order);
   }
 
+  @CacheEvict(value = {"orders", "order", "analytics"}, allEntries = true)
   @Transactional
   public void deleteOrder(String id) {
     repository.deleteById(id);

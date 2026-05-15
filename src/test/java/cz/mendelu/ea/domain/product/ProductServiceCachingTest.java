@@ -100,6 +100,22 @@ class ProductServiceCachingTest {
     verify(repository, times(2)).findById("P1");
   }
 
+  @Test
+  void deleteProductEvictsProductsCache() {
+    Product firstProduct = product("P1", "Electronics");
+    Product secondProduct = product("P2", "Home");
+    when(repository.findAll()).thenReturn(List.of(firstProduct), List.of(secondProduct));
+    when(repository.findById("P1")).thenReturn(Optional.of(firstProduct));
+
+    service.getProducts(1, null, "productId", "asc");
+    service.deleteProduct("P1");
+    List<Product> result = service.getProducts(1, null, "productId", "asc");
+
+    assertThat(result).containsExactly(secondProduct);
+    verify(repository, times(2)).findAll();
+    verify(repository).delete(firstProduct);
+  }
+
   private Product product(String id, String category) {
     Product product = new Product();
     product.setProductId(id);
@@ -123,7 +139,7 @@ class ProductServiceCachingTest {
 
     @Bean
     CacheManager cacheManager() {
-      return new ConcurrentMapCacheManager("products", "product");
+      return new ConcurrentMapCacheManager("products", "product", "analytics");
     }
   }
 }

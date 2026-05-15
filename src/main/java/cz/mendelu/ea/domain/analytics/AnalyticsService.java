@@ -13,6 +13,7 @@ import java.time.LocalDate;
 import java.time.Period;
 import java.time.YearMonth;
 import java.util.*;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -34,6 +35,7 @@ public class AnalyticsService {
     this.customerRepository = customerRepository;
   }
 
+  @Cacheable(value = "analytics", key = "'availableRegions'")
   public List<String> getAvailableRegions() {
     return toList(customerRepository.findAll()).stream()
         .map(Customer::getRegion)
@@ -43,6 +45,7 @@ public class AnalyticsService {
         .toList();
   }
 
+  @Cacheable(value = "analytics", key = "{#root.methodName, #region, #startDate, #endDate}")
   public RegionalProfitabilityResponse calculateRegionalProfitability(
       String region, LocalDate startDate, LocalDate endDate) {
     List<Order> orders = toList(orderRepository.findByCustomer_Region(region));
@@ -75,6 +78,7 @@ public class AnalyticsService {
         region, count, round(revenue), round(shipping), round(returnedLoss), round(net));
   }
 
+  @Cacheable(value = "analytics", key = "{#root.methodName, #region, #startDate, #endDate}")
   public List<CustomerTierResponse> getTopCustomers(
       String region, LocalDate startDate, LocalDate endDate) {
     List<CustomerTierResponse> goldCustomers = new ArrayList<>();
@@ -106,6 +110,7 @@ public class AnalyticsService {
     return goldCustomers;
   }
 
+  @Cacheable(value = "analytics", key = "{#root.methodName, #region, #startDate, #endDate}")
   public List<CategoryPerformanceResponse> getCategoryPerformance(
       String region, LocalDate startDate, LocalDate endDate) {
     Map<String, double[]> stats = new HashMap<>();
@@ -138,6 +143,7 @@ public class AnalyticsService {
     return responses;
   }
 
+  @Cacheable(value = "analytics", key = "{#root.methodName, #regionFilter, #startDate, #endDate}")
   public List<DeliveryReportResponse> getDeliveryReport(
       String regionFilter, LocalDate startDate, LocalDate endDate) {
     Map<String, List<WeightedDelivery>> groupedByRegion = new HashMap<>();
@@ -176,6 +182,7 @@ public class AnalyticsService {
     return responses;
   }
 
+  @Cacheable(value = "analytics", key = "{#root.methodName, #region, #startDate, #endDate}")
   public List<RiskAssessmentResponse> getRiskAssessment(
       String region, LocalDate startDate, LocalDate endDate) {
     Map<String, RiskCounter> counters = new HashMap<>();
@@ -210,6 +217,7 @@ public class AnalyticsService {
     return responses;
   }
 
+  @Cacheable(value = "analytics", key = "{#root.methodName, #customerId}")
   public CustomerClvResponse getCustomerClv(String customerId) {
     List<OrderItem> orderItems =
         toList(orderItemRepository.findByOrder_Customer_CustomerId(customerId));
@@ -248,6 +256,7 @@ public class AnalyticsService {
         round(clv));
   }
 
+  @Cacheable(value = "analytics", key = "{#root.methodName, #region, #startDate, #endDate}")
   public List<SeasonalTrendResponse> getSeasonalTrends(
       String region, LocalDate startDate, LocalDate endDate) {
     Map<YearMonth, Double> monthlyTotals = new TreeMap<>();
