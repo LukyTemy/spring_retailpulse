@@ -40,10 +40,13 @@ public class OrderItemController {
   @Operation(summary = "List order items")
   @ApiResponses({@ApiResponse(responseCode = "200", description = "Order items listed")})
   public ArrayResponse<OrderItemResponse> getOrderItems(
-      @RequestParam(defaultValue = "1") int page) {
+      @RequestParam(defaultValue = "1") int page,
+      @RequestParam(required = false) String search,
+      @RequestParam(defaultValue = "orderItemId") String sort,
+      @RequestParam(defaultValue = "asc") String direction) {
     int normalizedPage = orderItemService.normalizePage(page);
     return ArrayResponse.of(
-        orderItemService.getOrderItems(normalizedPage),
+        orderItemService.getOrderItems(normalizedPage, search, sort, direction),
         orderItemMapper::toResponse,
         normalizedPage);
   }

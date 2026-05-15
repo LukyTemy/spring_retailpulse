@@ -39,10 +39,16 @@ public class OrderController {
   @GetMapping(value = "", produces = "application/json")
   @Operation(summary = "List orders")
   @ApiResponses({@ApiResponse(responseCode = "200", description = "Orders listed")})
-  public ArrayResponse<OrderResponse> getOrders(@RequestParam(defaultValue = "1") int page) {
+  public ArrayResponse<OrderResponse> getOrders(
+      @RequestParam(defaultValue = "1") int page,
+      @RequestParam(required = false) String search,
+      @RequestParam(defaultValue = "orderId") String sort,
+      @RequestParam(defaultValue = "asc") String direction) {
     int normalizedPage = orderService.normalizePage(page);
     return ArrayResponse.of(
-        orderService.getOrders(normalizedPage), orderMapper::toResponse, normalizedPage);
+        orderService.getOrders(normalizedPage, search, sort, direction),
+        orderMapper::toResponse,
+        normalizedPage);
   }
 
   @GetMapping(value = "/{id}", produces = "application/json")

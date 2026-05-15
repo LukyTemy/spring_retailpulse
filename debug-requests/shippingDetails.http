@@ -8,6 +8,18 @@
 GET {{host}}/shipping-details
 Authorization: Bearer {{token}}
 
+### Search shipping details
+GET {{host}}/shipping-details?search=No
+Authorization: Bearer {{token}}
+
+### Sort shipping details by delivery time descending
+GET {{host}}/shipping-details?sort=deliveryTimeDays&direction=desc
+Authorization: Bearer {{token}}
+
+### Sort shipping details by shipping cost ascending
+GET {{host}}/shipping-details?sort=shippingCost&direction=asc
+Authorization: Bearer {{token}}
+
 ### Get shipping detail by id
 GET {{host}}/shipping-details/1
 Authorization: Bearer {{token}}

@@ -36,10 +36,13 @@ public class ShippingDetailController {
   @Operation(summary = "List shipping details")
   @ApiResponses({@ApiResponse(responseCode = "200", description = "Shipping details listed")})
   public ArrayResponse<ShippingDetailResponse> getShippingDetails(
-      @RequestParam(defaultValue = "1") int page) {
+      @RequestParam(defaultValue = "1") int page,
+      @RequestParam(required = false) String search,
+      @RequestParam(defaultValue = "shippingDetailId") String sort,
+      @RequestParam(defaultValue = "asc") String direction) {
     int normalizedPage = shippingDetailService.normalizePage(page);
     return ArrayResponse.of(
-        shippingDetailService.getShippingDetails(normalizedPage),
+        shippingDetailService.getShippingDetails(normalizedPage, search, sort, direction),
         shippingDetailMapper::toResponse,
         normalizedPage);
   }

@@ -8,6 +8,18 @@
 GET {{host}}/customers
 Authorization: Bearer {{token}}
 
+### Search customers
+GET {{host}}/customers?search=Central
+Authorization: Bearer {{token}}
+
+### Sort customers by age descending
+GET {{host}}/customers?sort=age&direction=desc
+Authorization: Bearer {{token}}
+
+### Sort customers by region ascending
+GET {{host}}/customers?sort=region&direction=asc
+Authorization: Bearer {{token}}
+
 ### Get customer by id
 GET {{host}}/customers/C1
 Authorization: Bearer {{token}}

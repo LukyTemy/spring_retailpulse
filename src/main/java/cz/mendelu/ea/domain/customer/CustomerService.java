@@ -2,7 +2,9 @@ package cz.mendelu.ea.domain.customer;
 
 import cz.mendelu.ea.utils.pagination.Pagination;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
@@ -10,6 +12,11 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class CustomerService {
+
+  private static final String SORT_AGE = "age";
+  private static final String SORT_GENDER = "gender";
+  private static final String SORT_REGION = "region";
+  private static final String DIRECTION_DESC = "desc";
 
   private final CustomerRepository repository;
 
@@ -23,9 +30,15 @@ public class CustomerService {
     return customers;
   }
 
-  @Cacheable(value = "customers", key = "#page")
-  public List<Customer> getCustomers(int page) {
-    return Pagination.page(getAllCustomers(), page);
+  @Cacheable(value = "customers", key = "{#page, #search, #sort, #direction}")
+  public List<Customer> getCustomers(int page, String search, String sort, String direction) {
+    List<Customer> customers =
+        getAllCustomers().stream()
+            .filter(customer -> matchesSearch(customer, search))
+            .sorted(customerComparator(sort, direction))
+            .toList();
+
+    return Pagination.page(customers, page);
   }
 
   public int normalizePage(int page) {
@@ -51,5 +64,49 @@ public class CustomerService {
   @CacheEvict(value = {"customers", "customer", "analytics"}, allEntries = true)
   public void deleteCustomer(String id) {
     repository.deleteById(id);
+  }
+
+  private boolean matchesSearch(Customer customer, String search) {
+    if (search == null || search.isBlank()) {
+      return true;
+    }
+
+    String normalizedSearch = search.trim().toLowerCase(Locale.ROOT);
+    return contains(customer.getCustomerId(), normalizedSearch)
+        || contains(customer.getGender(), normalizedSearch)
+        || contains(customer.getRegion(), normalizedSearch)
+        || contains(customer.getAge(), normalizedSearch);
+  }
+
+  private boolean contains(Object value, String search) {
+    return value != null && value.toString().toLowerCase(Locale.ROOT).contains(search);
+  }
+
+  private Comparator<Customer> customerComparator(String sort, String direction) {
+    Comparator<String> stringComparator = Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER);
+    Comparator<Integer> intComparator = Comparator.nullsLast(Comparator.naturalOrder());
+    Comparator<Customer> comparator;
+
+    if (SORT_AGE.equalsIgnoreCase(sort)) {
+      comparator =
+          Comparator.comparing(Customer::getAge, intComparator)
+              .thenComparing(Customer::getCustomerId, stringComparator);
+    } else if (SORT_GENDER.equalsIgnoreCase(sort)) {
+      comparator =
+          Comparator.comparing(Customer::getGender, stringComparator)
+              .thenComparing(Customer::getCustomerId, stringComparator);
+    } else if (SORT_REGION.equalsIgnoreCase(sort)) {
+      comparator =
+          Comparator.comparing(Customer::getRegion, stringComparator)
+              .thenComparing(Customer::getCustomerId, stringComparator);
+    } else {
+      comparator = Comparator.comparing(Customer::getCustomerId, stringComparator);
+    }
+
+    if (DIRECTION_DESC.equalsIgnoreCase(direction)) {
+      return comparator.reversed();
+    }
+
+    return comparator;
   }
 }

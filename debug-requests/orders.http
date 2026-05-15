@@ -8,6 +8,18 @@
 GET {{host}}/orders
 Authorization: Bearer {{token}}
 
+### Search orders
+GET {{host}}/orders?search=Card
+Authorization: Bearer {{token}}
+
+### Sort orders by total amount descending
+GET {{host}}/orders?sort=totalAmount&direction=desc
+Authorization: Bearer {{token}}
+
+### Sort orders by order date ascending
+GET {{host}}/orders?sort=orderDate&direction=asc
+Authorization: Bearer {{token}}
+
 ### Get order by id
 GET {{host}}/orders/O1
 Authorization: Bearer {{token}}

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import cz.mendelu.ea.domain.order.Order;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -32,10 +33,58 @@ class ShippingDetailServiceUnitTest {
   void getShippingDetailsReturnsRequestedPage() {
     when(repository.findAll()).thenReturn(shippingDetails(12));
 
-    List<ShippingDetail> result = service.getShippingDetails(2);
+    List<ShippingDetail> result = service.getShippingDetails(2, null, "shippingDetailId", "asc");
 
     assertThat(result).extracting(ShippingDetail::getShippingDetailId).containsExactly(11L, 12L);
     assertThat(service.normalizePage(0)).isEqualTo(1);
+    verify(repository).findAll();
+  }
+
+  @Test
+  void getShippingDetailsSearchesByIdOrderReturnedAndDeliveryTime() {
+    Order order = new Order();
+    order.setOrderId("O1");
+    ShippingDetail d1 = shippingDetail(1L, order, "No", 3);
+    ShippingDetail d2 = shippingDetail(2L, null, "Yes", 5);
+    when(repository.findAll()).thenReturn(List.of(d1, d2));
+
+    List<ShippingDetail> orderResult = service.getShippingDetails(1, "O1", "shippingDetailId", "asc");
+    List<ShippingDetail> returnedResult =
+        service.getShippingDetails(1, "yes", "shippingDetailId", "asc");
+    List<ShippingDetail> daysResult =
+        service.getShippingDetails(1, "5", "shippingDetailId", "asc");
+
+    assertThat(orderResult).containsExactly(d1);
+    assertThat(returnedResult).containsExactly(d2);
+    assertThat(daysResult).containsExactly(d2);
+    verify(repository, Mockito.times(3)).findAll();
+  }
+
+  @Test
+  void getShippingDetailsSortsByDeliveryTimeDescending() {
+    ShippingDetail d1 = shippingDetail(1L, null, "No", 3);
+    ShippingDetail d2 = shippingDetail(2L, null, "No", 7);
+    ShippingDetail d3 = shippingDetail(3L, null, "No", 5);
+    when(repository.findAll()).thenReturn(List.of(d1, d2, d3));
+
+    List<ShippingDetail> result =
+        service.getShippingDetails(1, null, "deliveryTimeDays", "desc");
+
+    assertThat(result).extracting(ShippingDetail::getShippingDetailId).containsExactly(2L, 3L, 1L);
+    verify(repository).findAll();
+  }
+
+  @Test
+  void getShippingDetailsSortsByShippingCostAscending() {
+    ShippingDetail d1 = shippingDetail(1L, null, "No", 3);
+    d1.setShippingCost(12.0);
+    ShippingDetail d2 = shippingDetail(2L, null, "No", 3);
+    d2.setShippingCost(5.0);
+    when(repository.findAll()).thenReturn(List.of(d1, d2));
+
+    List<ShippingDetail> result = service.getShippingDetails(1, null, "shippingCost", "asc");
+
+    assertThat(result).extracting(ShippingDetail::getShippingDetailId).containsExactly(2L, 1L);
     verify(repository).findAll();
   }
 
@@ -101,5 +150,14 @@ class ShippingDetailServiceUnitTest {
               return detail;
             })
         .toList();
+  }
+
+  private ShippingDetail shippingDetail(Long id, Order order, String returned, Integer days) {
+    ShippingDetail detail = new ShippingDetail();
+    detail.setShippingDetailId(id);
+    detail.setOrder(order);
+    detail.setReturned(returned);
+    detail.setDeliveryTimeDays(days);
+    return detail;
   }
 }

@@ -8,6 +8,18 @@
 GET {{host}}/order-items
 Authorization: Bearer {{token}}
 
+### Search order items
+GET {{host}}/order-items?search=P3001
+Authorization: Bearer {{token}}
+
+### Sort order items by quantity descending
+GET {{host}}/order-items?sort=quantity&direction=desc
+Authorization: Bearer {{token}}
+
+### Sort order items by total amount ascending
+GET {{host}}/order-items?sort=totalAmount&direction=asc
+Authorization: Bearer {{token}}
+
 ### Get order item by id
 GET {{host}}/order-items/1
 Authorization: Bearer {{token}}

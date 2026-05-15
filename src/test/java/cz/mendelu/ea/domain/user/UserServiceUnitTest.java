@@ -30,10 +30,51 @@ class UserServiceUnitTest {
   void getUsersReturnsRequestedPage() {
     when(repository.findAll()).thenReturn(users(12));
 
-    List<User> result = service.getUsers(2);
+    List<User> result = service.getUsers(2, null, "id", "asc");
 
     assertThat(result).extracting(User::getId).containsExactly(11L, 12L);
     assertThat(service.normalizePage(0)).isEqualTo(1);
+    verify(repository).findAll();
+  }
+
+  @Test
+  void getUsersSearchesByIdUsernameEmailRoleAndKeycloakId() {
+    User u1 = user(1L, "john", "john@example.com", "OFFICER", "kc-1");
+    User u2 = user(2L, "anna", "anna@example.com", "SUPERADMIN", "kc-2");
+    when(repository.findAll()).thenReturn(List.of(u1, u2));
+
+    List<User> usernameResult = service.getUsers(1, "john", "id", "asc");
+    List<User> roleResult = service.getUsers(1, "super", "id", "asc");
+    List<User> keycloakResult = service.getUsers(1, "kc-1", "id", "asc");
+
+    assertThat(usernameResult).containsExactly(u1);
+    assertThat(roleResult).containsExactly(u2);
+    assertThat(keycloakResult).containsExactly(u1);
+    verify(repository, Mockito.times(3)).findAll();
+  }
+
+  @Test
+  void getUsersSortsByUsernameAscending() {
+    User u1 = user(1L, "john", "john@example.com", "OFFICER", "kc-1");
+    User u2 = user(2L, "anna", "anna@example.com", "SUPERADMIN", "kc-2");
+    User u3 = user(3L, "zack", "zack@example.com", "OFFICER", "kc-3");
+    when(repository.findAll()).thenReturn(List.of(u1, u2, u3));
+
+    List<User> result = service.getUsers(1, null, "username", "asc");
+
+    assertThat(result).extracting(User::getId).containsExactly(2L, 1L, 3L);
+    verify(repository).findAll();
+  }
+
+  @Test
+  void getUsersSortsByRoleDescending() {
+    User u1 = user(1L, "john", "john@example.com", "OFFICER", "kc-1");
+    User u2 = user(2L, "anna", "anna@example.com", "SUPERADMIN", "kc-2");
+    when(repository.findAll()).thenReturn(List.of(u1, u2));
+
+    List<User> result = service.getUsers(1, null, "role", "desc");
+
+    assertThat(result).extracting(User::getId).containsExactly(2L, 1L);
     verify(repository).findAll();
   }
 
@@ -88,5 +129,12 @@ class UserServiceUnitTest {
               return user;
             })
         .toList();
+  }
+
+  private User user(Long id, String username, String email, String role, String keycloakId) {
+    User user = new User(username, email, "h", role);
+    user.setId(id);
+    user.setKeycloakId(keycloakId);
+    return user;
   }
 }
