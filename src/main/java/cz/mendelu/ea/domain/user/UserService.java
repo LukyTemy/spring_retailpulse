@@ -1,5 +1,6 @@
 package cz.mendelu.ea.domain.user;
 
+import cz.mendelu.ea.utils.exceptions.NotFoundException;
 import cz.mendelu.ea.utils.pagination.Pagination;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -63,6 +64,7 @@ public class UserService {
 
   @CacheEvict(value = {"users", "user"}, allEntries = true)
   public void deleteUser(Long id) {
+    if (!repository.existsById(id)) throw new NotFoundException();
     repository.deleteById(id);
   }
 

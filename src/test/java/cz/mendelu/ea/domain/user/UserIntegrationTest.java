@@ -1,6 +1,7 @@
 package cz.mendelu.ea.domain.user;
 
 import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.notNullValue;
@@ -206,6 +207,33 @@ public class UserIntegrationTest {
   }
 
   @Test
+  void testUpdateUser_MissingRole_BadRequest() {
+    var token = auth.login("admin-test");
+    given()
+        .auth()
+        .oauth2(token)
+        .contentType(ContentType.JSON)
+        .body(
+            """
+            {
+              "username": "admin-test",
+              "email": "admin-test@example.com",
+              "passwordHash": "hash"
+            }
+            """)
+        .when()
+        .put("/users/1")
+        .then()
+        .statusCode(400);
+  }
+
+  @Test
+  void testDeleteUser_NotFound() {
+    var token = auth.login("admin-test");
+    given().auth().oauth2(token).when().delete("/users/9999").then().statusCode(404);
+  }
+
+  @Test
   void testGetAllUsers_Authenticated() {
     var token = auth.login("admin-test");
     given()
@@ -232,5 +260,35 @@ public class UserIntegrationTest {
         .statusCode(200)
         .body("items.size()", is(1))
         .body("items[0].username", is("admin-test"));
+  }
+
+  @Test
+  void testSortUsers_ByRoleDescending() {
+    var token = auth.login("admin-test");
+    given()
+        .auth()
+        .oauth2(token)
+        .queryParam("sort", "role")
+        .queryParam("direction", "desc")
+        .when()
+        .get("/users")
+        .then()
+        .statusCode(200)
+        .body("items.username", contains("admin-test", "officer-test"));
+  }
+
+  @Test
+  void testGetUsersSecondPage_Empty() {
+    var token = auth.login("admin-test");
+    given()
+        .auth()
+        .oauth2(token)
+        .queryParam("page", 2)
+        .when()
+        .get("/users")
+        .then()
+        .statusCode(200)
+        .body("items.size()", is(0))
+        .body("page", is(2));
   }
 }

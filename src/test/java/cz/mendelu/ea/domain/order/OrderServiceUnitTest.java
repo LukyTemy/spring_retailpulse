@@ -133,6 +133,8 @@ class OrderServiceUnitTest {
 
   @Test
   void deleteOrderDelegatesToRepository() {
+    when(repository.existsById("O11")).thenReturn(true);
+
     service.deleteOrder("O11");
 
     verify(repository).deleteById("O11");

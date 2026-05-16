@@ -1,8 +1,23 @@
 @host = http://localhost:8080
 @contentType = application/json
-@token = REPLACE_WITH_BEARER_TOKEN
+@token = {{adminToken}}
 
 ### SHIPPING DETAILS
+
+### Get all shipping details - unauthorized
+GET {{host}}/shipping-details
+
+### Create shipping detail - forbidden for officer
+POST {{host}}/shipping-details
+Content-Type: {{contentType}}
+Authorization: Bearer {{officerToken}}
+
+{
+  "orderId": "O100000",
+  "shippingCost": 12.50,
+  "deliveryTimeDays": 3,
+  "returned": "No"
+}
 
 ### Get all shipping details
 GET {{host}}/shipping-details
@@ -25,8 +40,32 @@ GET {{host}}/shipping-details/1
 Authorization: Bearer {{token}}
 
 ### Get shipping detail by order id
-GET {{host}}/shipping-details/order/O1001
+GET {{host}}/shipping-details/order/O100000
 Authorization: Bearer {{token}}
+
+### Get non-existing shipping detail by id
+GET {{host}}/shipping-details/999999
+Authorization: Bearer {{token}}
+
+### Create support order for shipping detail CRUD
+POST {{host}}/orders/O-SHIPPING-DEBUG
+Content-Type: {{contentType}}
+Authorization: Bearer {{token}}
+
+{
+  "customerId": "C17270",
+  "productId": "P234890",
+  "price": 164.08,
+  "discount": 0.15,
+  "quantity": 1,
+  "paymentMethod": "Credit Card",
+  "orderDate": "2026-01-15",
+  "deliveryTimeDays": 3,
+  "returned": "No",
+  "totalAmount": 139.47,
+  "shippingCost": 7.88,
+  "profitMargin": 31.17
+}
 
 ### Create shipping detail
 POST {{host}}/shipping-details
@@ -34,23 +73,69 @@ Content-Type: {{contentType}}
 Authorization: Bearer {{token}}
 
 {
-  "orderId": "O1001",
+  "orderId": "O-SHIPPING-DEBUG",
   "shippingCost": 12.50,
   "deliveryTimeDays": 3,
   "returned": "No"
 }
 
-### Update shipping detail
-PUT {{host}}/shipping-details/1
+> {% client.global.set("shippingDetailId", response.body.content.shippingDetailId); %}
+
+### Create shipping detail - referenced order not found
+POST {{host}}/shipping-details
 Content-Type: {{contentType}}
 Authorization: Bearer {{token}}
 
 {
+  "orderId": "UNKNOWN",
+  "shippingCost": 12.50,
+  "deliveryTimeDays": 3,
+  "returned": "No"
+}
+
+### Create shipping detail - validation error
+POST {{host}}/shipping-details
+Content-Type: {{contentType}}
+Authorization: Bearer {{token}}
+
+{
+  "orderId": "O100000",
+  "shippingCost": 12.50,
+  "deliveryTimeDays": 3
+}
+
+### Update shipping detail
+PUT {{host}}/shipping-details/{{shippingDetailId}}
+Content-Type: {{contentType}}
+Authorization: Bearer {{token}}
+
+{
+  "orderId": "O-SHIPPING-DEBUG",
+  "shippingCost": 15.00,
+  "deliveryTimeDays": 4,
+  "returned": "Yes"
+}
+
+### Update shipping detail - not found
+PUT {{host}}/shipping-details/999999
+Content-Type: {{contentType}}
+Authorization: Bearer {{token}}
+
+{
+  "orderId": "O100000",
   "shippingCost": 15.00,
   "deliveryTimeDays": 4,
   "returned": "Yes"
 }
 
 ### Delete shipping detail
-DELETE {{host}}/shipping-details/1
+DELETE {{host}}/shipping-details/{{shippingDetailId}}
+Authorization: Bearer {{token}}
+
+### Delete support order
+DELETE {{host}}/orders/O-SHIPPING-DEBUG
+Authorization: Bearer {{token}}
+
+### Delete shipping detail - not found
+DELETE {{host}}/shipping-details/999999
 Authorization: Bearer {{token}}

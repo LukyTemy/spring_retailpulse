@@ -178,6 +178,12 @@ class OrderIntegrationTest {
   }
 
   @Test
+  void testDeleteOrder_NotFound() {
+    var token = auth.login("admin-test");
+    given().auth().oauth2(token).when().delete("/orders/UNKNOWN").then().statusCode(404);
+  }
+
+  @Test
   void testGetOrderById_NotFound() {
     var token = auth.login("admin-test");
     given().auth().oauth2(token).when().get("/orders/UNKNOWN").then().statusCode(404);
@@ -243,6 +249,66 @@ class OrderIntegrationTest {
   }
 
   @Test
+  void testCreateOrder_CustomerNotFound() {
+    var token = auth.login("admin-test");
+    given()
+        .auth()
+        .oauth2(token)
+        .contentType(ContentType.JSON)
+        .body(
+            """
+                    {
+                      "customerId": "UNKNOWN",
+                      "productId": "P1",
+                      "price": 100.0,
+                      "discount": 0.0,
+                      "quantity": 1,
+                      "paymentMethod": "Card",
+                      "orderDate": "2026-01-01",
+                      "deliveryTimeDays": 3,
+                      "returned": "No",
+                      "totalAmount": 100.0,
+                      "shippingCost": 10.0,
+                      "profitMargin": 20.0
+                    }
+                    """)
+        .when()
+        .post("/orders/O-MISSING-CUSTOMER")
+        .then()
+        .statusCode(404);
+  }
+
+  @Test
+  void testCreateOrder_ProductNotFound() {
+    var token = auth.login("admin-test");
+    given()
+        .auth()
+        .oauth2(token)
+        .contentType(ContentType.JSON)
+        .body(
+            """
+                    {
+                      "customerId": "C1",
+                      "productId": "UNKNOWN",
+                      "price": 100.0,
+                      "discount": 0.0,
+                      "quantity": 1,
+                      "paymentMethod": "Card",
+                      "orderDate": "2026-01-01",
+                      "deliveryTimeDays": 3,
+                      "returned": "No",
+                      "totalAmount": 100.0,
+                      "shippingCost": 10.0,
+                      "profitMargin": 20.0
+                    }
+                    """)
+        .when()
+        .post("/orders/O-MISSING-PRODUCT")
+        .then()
+        .statusCode(404);
+  }
+
+  @Test
   void testSearchOrders_ByPaymentMethod() {
     var token = auth.login("admin-test");
     given()
@@ -299,5 +365,30 @@ class OrderIntegrationTest {
         .then()
         .statusCode(202)
         .body("content.returned", is("Yes"));
+  }
+
+  @Test
+  void testMarkOrderAsReturned_NotFound() {
+    var token = auth.login("admin-test");
+    given().auth().oauth2(token).when().put("/orders/UNKNOWN/return").then().statusCode(404);
+  }
+
+  @Test
+  void testCancelOrder() {
+    var token = auth.login("admin-test");
+    given()
+        .auth()
+        .oauth2(token)
+        .when()
+        .put("/orders/O1/cancel")
+        .then()
+        .statusCode(202)
+        .body("content.returned", is("Cancelled"));
+  }
+
+  @Test
+  void testCancelOrder_NotFound() {
+    var token = auth.login("admin-test");
+    given().auth().oauth2(token).when().put("/orders/UNKNOWN/cancel").then().statusCode(404);
   }
 }

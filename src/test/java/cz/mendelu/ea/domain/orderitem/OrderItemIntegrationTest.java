@@ -1,6 +1,7 @@
 package cz.mendelu.ea.domain.orderitem;
 
 import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.is;
 
 import cz.mendelu.ea.utils.AuthHelper;
@@ -196,6 +197,46 @@ public class OrderItemIntegrationTest {
   }
 
   @Test
+  public void testCreateOrderItem_OrderNotFound() {
+    var token = auth.login("admin-test");
+    given()
+        .auth()
+        .oauth2(token)
+        .contentType(ContentType.JSON)
+        .body(
+            Map.of(
+                "orderId", "UNKNOWN",
+                "productId", "P2",
+                "quantity", 3,
+                "discountApplied", 5.0,
+                "totalAmount", 145.0))
+        .when()
+        .post("/order-items")
+        .then()
+        .statusCode(404);
+  }
+
+  @Test
+  public void testCreateOrderItem_ProductNotFound() {
+    var token = auth.login("admin-test");
+    given()
+        .auth()
+        .oauth2(token)
+        .contentType(ContentType.JSON)
+        .body(
+            Map.of(
+                "orderId", "O2",
+                "productId", "UNKNOWN",
+                "quantity", 3,
+                "discountApplied", 5.0,
+                "totalAmount", 145.0))
+        .when()
+        .post("/order-items")
+        .then()
+        .statusCode(404);
+  }
+
+  @Test
   public void testUpdateOrderItem_MissingTotalAmount_BadRequest() {
     var token = auth.login("admin-test");
     given()
@@ -289,5 +330,51 @@ public class OrderItemIntegrationTest {
         .statusCode(200)
         .body("items.size()", is(1))
         .body("items[0].productId", is("P1"));
+  }
+
+  @Test
+  public void testSortOrderItems_ByTotalAmountDescending() {
+    var token = auth.login("admin-test");
+    given()
+        .auth()
+        .oauth2(token)
+        .contentType(ContentType.JSON)
+        .body(
+            Map.of(
+                "orderId", "O2",
+                "productId", "P2",
+                "quantity", 3,
+                "discountApplied", 5.0,
+                "totalAmount", 145.0))
+        .when()
+        .post("/order-items")
+        .then()
+        .statusCode(201);
+
+    given()
+        .auth()
+        .oauth2(token)
+        .queryParam("sort", "totalAmount")
+        .queryParam("direction", "desc")
+        .when()
+        .get("/order-items")
+        .then()
+        .statusCode(200)
+        .body("items.totalAmount", contains(180.0f, 145.0f));
+  }
+
+  @Test
+  public void testGetOrderItemsSecondPage_Empty() {
+    var token = auth.login("admin-test");
+    given()
+        .auth()
+        .oauth2(token)
+        .queryParam("page", 2)
+        .when()
+        .get("/order-items")
+        .then()
+        .statusCode(200)
+        .body("items.size()", is(0))
+        .body("page", is(2));
   }
 }

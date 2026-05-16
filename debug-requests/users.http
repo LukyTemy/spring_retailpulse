@@ -1,11 +1,22 @@
 @host = http://localhost:8080
 @contentType = application/json
-@token = REPLACE_WITH_BEARER_TOKEN
+@token = {{adminToken}}
 
 ### USERS
 
+### Get all users - unauthorized
+GET {{host}}/users
+
+### Get all users - forbidden for officer
+GET {{host}}/users
+Authorization: Bearer {{officerToken}}
+
 ### Get all users
 GET {{host}}/users
+Authorization: Bearer {{token}}
+
+### Get users second page
+GET {{host}}/users?page=2
 Authorization: Bearer {{token}}
 
 ### Search users
@@ -24,6 +35,10 @@ Authorization: Bearer {{token}}
 GET {{host}}/users/1
 Authorization: Bearer {{token}}
 
+### Get non-existing user by id
+GET {{host}}/users/999999
+Authorization: Bearer {{token}}
+
 ### Create user
 POST {{host}}/users
 Content-Type: {{contentType}}
@@ -36,8 +51,33 @@ Authorization: Bearer {{token}}
   "role": "OFFICER"
 }
 
+> {% client.global.set("userId", response.body.content.id); %}
+
+### Create user - forbidden for officer
+POST {{host}}/users
+Content-Type: {{contentType}}
+Authorization: Bearer {{officerToken}}
+
+{
+  "username": "officer-debug-user",
+  "email": "officer-debug-user@example.com",
+  "passwordHash": "debug-hash",
+  "role": "OFFICER"
+}
+
+### Create user - validation error
+POST {{host}}/users
+Content-Type: {{contentType}}
+Authorization: Bearer {{token}}
+
+{
+  "email": "missing-username@example.com",
+  "passwordHash": "debug-hash",
+  "role": "OFFICER"
+}
+
 ### Update user
-PUT {{host}}/users/1
+PUT {{host}}/users/{{userId}}
 Content-Type: {{contentType}}
 Authorization: Bearer {{token}}
 
@@ -48,6 +88,22 @@ Authorization: Bearer {{token}}
   "role": "SUPERADMIN"
 }
 
+### Update user - not found
+PUT {{host}}/users/999999
+Content-Type: {{contentType}}
+Authorization: Bearer {{token}}
+
+{
+  "username": "missing-user",
+  "email": "missing-user@example.com",
+  "passwordHash": "debug-hash",
+  "role": "SUPERADMIN"
+}
+
 ### Delete user
-DELETE {{host}}/users/1
+DELETE {{host}}/users/{{userId}}
+Authorization: Bearer {{token}}
+
+### Delete user - not found
+DELETE {{host}}/users/999999
 Authorization: Bearer {{token}}

@@ -1,8 +1,20 @@
 @host = http://localhost:8080
 @contentType = application/json
-@token = REPLACE_WITH_BEARER_TOKEN
+@token = {{adminToken}}
 
 ### PRODUCTS
+
+### Get products - unauthorized
+GET {{host}}/products
+
+### Create product - forbidden for officer
+POST {{host}}/products
+Content-Type: {{contentType}}
+Authorization: Bearer {{officerToken}}
+
+{
+  "category": "Books"
+}
 
 ### Get products
 GET {{host}}/products
@@ -33,7 +45,11 @@ GET {{host}}/products?page=1&search=home&sort=category&direction=asc
 Authorization: Bearer {{token}}
 
 ### Get product by id
-GET {{host}}/products/P1
+GET {{host}}/products/P234890
+Authorization: Bearer {{token}}
+
+### Get non-existing product by id
+GET {{host}}/products/UNKNOWN
 Authorization: Bearer {{token}}
 
 ### Create product
@@ -45,8 +61,26 @@ Authorization: Bearer {{token}}
   "category": "Books"
 }
 
+> {% client.global.set("productId", response.body.content.productId); %}
+
+### Create product - validation error
+POST {{host}}/products
+Content-Type: {{contentType}}
+Authorization: Bearer {{token}}
+
+{}
+
 ### Update product
-PUT {{host}}/products/P1
+PUT {{host}}/products/{{productId}}
+Content-Type: {{contentType}}
+Authorization: Bearer {{token}}
+
+{
+  "category": "Gaming"
+}
+
+### Update product - not found
+PUT {{host}}/products/UNKNOWN
 Content-Type: {{contentType}}
 Authorization: Bearer {{token}}
 
@@ -55,5 +89,9 @@ Authorization: Bearer {{token}}
 }
 
 ### Delete product
-DELETE {{host}}/products/P1
+DELETE {{host}}/products/{{productId}}
+Authorization: Bearer {{token}}
+
+### Delete product - not found
+DELETE {{host}}/products/UNKNOWN
 Authorization: Bearer {{token}}

@@ -4,6 +4,7 @@ WORKDIR /app
 
 COPY . .
 RUN gradle build --no-daemon -x test
+#RUN gradle bootJar --no-daemon
 
 # 2. stage: run
 FROM eclipse-temurin:17-jre

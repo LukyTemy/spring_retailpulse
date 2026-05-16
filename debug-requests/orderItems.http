@@ -1,15 +1,31 @@
 @host = http://localhost:8080
 @contentType = application/json
-@token = REPLACE_WITH_BEARER_TOKEN
+@token = {{adminToken}}
 
 ### ORDER ITEMS
+
+### Get all order items - unauthorized
+GET {{host}}/order-items
+
+### Create order item - forbidden for officer
+POST {{host}}/order-items
+Content-Type: {{contentType}}
+Authorization: Bearer {{officerToken}}
+
+{
+  "orderId": "O100000",
+  "productId": "P234890",
+  "quantity": 2,
+  "discountApplied": 15.00,
+  "totalAmount": 320.00
+}
 
 ### Get all order items
 GET {{host}}/order-items
 Authorization: Bearer {{token}}
 
 ### Search order items
-GET {{host}}/order-items?search=P3001
+GET {{host}}/order-items?search=P234890
 Authorization: Bearer {{token}}
 
 ### Sort order items by quantity descending
@@ -24,30 +40,80 @@ Authorization: Bearer {{token}}
 GET {{host}}/order-items/1
 Authorization: Bearer {{token}}
 
+### Get non-existing order item by id
+GET {{host}}/order-items/999999
+Authorization: Bearer {{token}}
+
 ### Create order item
 POST {{host}}/order-items
 Content-Type: {{contentType}}
 Authorization: Bearer {{token}}
 
 {
-  "orderId": "O1001",
-  "productId": "P3001",
+  "orderId": "O100000",
+  "productId": "P234890",
   "quantity": 2,
   "discountApplied": 15.00,
   "totalAmount": 320.00
 }
 
-### Update order item
-PUT {{host}}/order-items/1
+> {% client.global.set("orderItemId", response.body.content.orderItemId); %}
+
+### Create order item - referenced order not found
+POST {{host}}/order-items
 Content-Type: {{contentType}}
 Authorization: Bearer {{token}}
 
 {
+  "orderId": "UNKNOWN",
+  "productId": "P234890",
+  "quantity": 2,
+  "discountApplied": 15.00,
+  "totalAmount": 320.00
+}
+
+### Create order item - validation error
+POST {{host}}/order-items
+Content-Type: {{contentType}}
+Authorization: Bearer {{token}}
+
+{
+  "orderId": "O100000",
+  "productId": "P234890",
+  "discountApplied": 15.00,
+  "totalAmount": 320.00
+}
+
+### Update order item
+PUT {{host}}/order-items/{{orderItemId}}
+Content-Type: {{contentType}}
+Authorization: Bearer {{token}}
+
+{
+  "orderId": "O100000",
+  "productId": "P234890",
+  "quantity": 3,
+  "discountApplied": 20.00,
+  "totalAmount": 450.00
+}
+
+### Update order item - not found
+PUT {{host}}/order-items/999999
+Content-Type: {{contentType}}
+Authorization: Bearer {{token}}
+
+{
+  "orderId": "O100000",
+  "productId": "P234890",
   "quantity": 3,
   "discountApplied": 20.00,
   "totalAmount": 450.00
 }
 
 ### Delete order item
-DELETE {{host}}/order-items/1
+DELETE {{host}}/order-items/{{orderItemId}}
+Authorization: Bearer {{token}}
+
+### Delete order item - not found
+DELETE {{host}}/order-items/999999
 Authorization: Bearer {{token}}

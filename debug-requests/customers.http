@@ -1,11 +1,29 @@
 @host = http://localhost:8080
 @contentType = application/json
-@token = REPLACE_WITH_BEARER_TOKEN
+@token = {{adminToken}}
 
 ### CUSTOMERS
 
+### Get all customers - unauthorized
+GET {{host}}/customers
+
+### Create customer - forbidden for officer
+POST {{host}}/customers/C-FORBIDDEN
+Content-Type: {{contentType}}
+Authorization: Bearer {{officerToken}}
+
+{
+  "age": 34,
+  "gender": "Female",
+  "region": "Central"
+}
+
 ### Get all customers
 GET {{host}}/customers
+Authorization: Bearer {{token}}
+
+### Get customers second page
+GET {{host}}/customers?page=2
 Authorization: Bearer {{token}}
 
 ### Search customers
@@ -21,7 +39,7 @@ GET {{host}}/customers?sort=region&direction=asc
 Authorization: Bearer {{token}}
 
 ### Get customer by id
-GET {{host}}/customers/C1
+GET {{host}}/customers/C17270
 Authorization: Bearer {{token}}
 
 ### Get non-existing customer by id
@@ -39,6 +57,16 @@ Authorization: Bearer {{token}}
   "region": "Central"
 }
 
+### Create customer - validation error
+POST {{host}}/customers/C-BAD
+Content-Type: {{contentType}}
+Authorization: Bearer {{token}}
+
+{
+  "gender": "Female",
+  "region": "Central"
+}
+
 ### Update customer
 PUT {{host}}/customers/C-DEBUG
 Content-Type: {{contentType}}
@@ -50,6 +78,21 @@ Authorization: Bearer {{token}}
   "region": "West"
 }
 
+### Update customer - not found
+PUT {{host}}/customers/UNKNOWN
+Content-Type: {{contentType}}
+Authorization: Bearer {{token}}
+
+{
+  "age": 35,
+  "gender": "Female",
+  "region": "West"
+}
+
 ### Delete customer
 DELETE {{host}}/customers/C-DEBUG
+Authorization: Bearer {{token}}
+
+### Delete customer - not found
+DELETE {{host}}/customers/UNKNOWN
 Authorization: Bearer {{token}}

@@ -1,6 +1,7 @@
 package cz.mendelu.ea.domain.shippingdetail;
 
 import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.is;
 
 import cz.mendelu.ea.utils.AuthHelper;
@@ -198,6 +199,25 @@ public class ShippingDetailIntegrationTest {
   }
 
   @Test
+  public void testCreateShippingDetail_OrderNotFound() {
+    var token = auth.login("admin-test");
+    given()
+        .auth()
+        .oauth2(token)
+        .contentType(ContentType.JSON)
+        .body(
+            Map.of(
+                "orderId", "UNKNOWN",
+                "shippingCost", 9.5,
+                "deliveryTimeDays", 4,
+                "returned", "No"))
+        .when()
+        .post("/shipping-details")
+        .then()
+        .statusCode(404);
+  }
+
+  @Test
   public void testUpdateShippingDetail_NullShippingCost_BadRequest() {
     var token = auth.login("admin-test");
     given()
@@ -229,6 +249,31 @@ public class ShippingDetailIntegrationTest {
   public void testGetShippingDetailByOrderId_NotFound() {
     var token = auth.login("admin-test");
     given().auth().oauth2(token).when().get("/shipping-details/order/UNKNOWN").then().statusCode(404);
+  }
+
+  @Test
+  public void testUpdateShippingDetail_NotFound() {
+    var token = auth.login("admin-test");
+    given()
+        .auth()
+        .oauth2(token)
+        .contentType(ContentType.JSON)
+        .body(
+            Map.of(
+                "orderId", "O1",
+                "shippingCost", 15.0,
+                "deliveryTimeDays", 5,
+                "returned", "Yes"))
+        .when()
+        .put("/shipping-details/9999")
+        .then()
+        .statusCode(404);
+  }
+
+  @Test
+  public void testDeleteShippingDetail_NotFound() {
+    var token = auth.login("admin-test");
+    given().auth().oauth2(token).when().delete("/shipping-details/9999").then().statusCode(404);
   }
 
   @Test
@@ -271,5 +316,50 @@ public class ShippingDetailIntegrationTest {
         .statusCode(200)
         .body("items.size()", is(1))
         .body("items[0].returned", is("No"));
+  }
+
+  @Test
+  public void testSortShippingDetails_ByShippingCostDescending() {
+    var token = auth.login("admin-test");
+    given()
+        .auth()
+        .oauth2(token)
+        .contentType(ContentType.JSON)
+        .body(
+            Map.of(
+                "orderId", "O2",
+                "shippingCost", 9.5,
+                "deliveryTimeDays", 4,
+                "returned", "Yes"))
+        .when()
+        .post("/shipping-details")
+        .then()
+        .statusCode(201);
+
+    given()
+        .auth()
+        .oauth2(token)
+        .queryParam("sort", "shippingCost")
+        .queryParam("direction", "desc")
+        .when()
+        .get("/shipping-details")
+        .then()
+        .statusCode(200)
+        .body("items.shippingCost", contains(12.0f, 9.5f));
+  }
+
+  @Test
+  public void testGetShippingDetailsSecondPage_Empty() {
+    var token = auth.login("admin-test");
+    given()
+        .auth()
+        .oauth2(token)
+        .queryParam("page", 2)
+        .when()
+        .get("/shipping-details")
+        .then()
+        .statusCode(200)
+        .body("items.size()", is(0))
+        .body("page", is(2));
   }
 }

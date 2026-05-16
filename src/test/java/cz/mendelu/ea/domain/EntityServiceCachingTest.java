@@ -204,6 +204,7 @@ class EntityServiceCachingTest {
     User firstUser = user(1L);
     User secondUser = user(2L);
     when(userRepository.findAll()).thenReturn(List.of(firstUser), List.of(secondUser));
+    when(userRepository.existsById(3L)).thenReturn(true);
 
     userService.getUsers(1, null, "id", "asc");
     userService.deleteUser(3L);

@@ -114,6 +114,8 @@ class UserServiceUnitTest {
 
   @Test
   void deleteUserDelegatesToRepository() {
+    when(repository.existsById(77L)).thenReturn(true);
+
     service.deleteUser(77L);
 
     verify(repository).deleteById(77L);

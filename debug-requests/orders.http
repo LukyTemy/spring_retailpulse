@@ -1,15 +1,42 @@
 @host = http://localhost:8080
 @contentType = application/json
-@token = REPLACE_WITH_BEARER_TOKEN
+@token = {{adminToken}}
 
 ### ORDERS
+
+### Get all orders - unauthorized
+GET {{host}}/orders
+
+### Create order - forbidden for officer
+POST {{host}}/orders/O-FORBIDDEN
+Content-Type: {{contentType}}
+Authorization: Bearer {{officerToken}}
+
+{
+  "customerId": "C17270",
+  "productId": "P234890",
+  "price": 164.08,
+  "discount": 0.15,
+  "quantity": 1,
+  "paymentMethod": "Credit Card",
+  "orderDate": "2026-01-15",
+  "deliveryTimeDays": 3,
+  "returned": "No",
+  "totalAmount": 139.47,
+  "shippingCost": 7.88,
+  "profitMargin": 31.17
+}
 
 ### Get all orders
 GET {{host}}/orders
 Authorization: Bearer {{token}}
 
+### Get orders second page
+GET {{host}}/orders?page=2
+Authorization: Bearer {{token}}
+
 ### Search orders
-GET {{host}}/orders?search=Card
+GET {{host}}/orders?search=Credit Card
 Authorization: Bearer {{token}}
 
 ### Sort orders by total amount descending
@@ -21,7 +48,7 @@ GET {{host}}/orders?sort=orderDate&direction=asc
 Authorization: Bearer {{token}}
 
 ### Get order by id
-GET {{host}}/orders/O1
+GET {{host}}/orders/O100000
 Authorization: Bearer {{token}}
 
 ### Get non-existing order by id
@@ -34,18 +61,57 @@ Content-Type: {{contentType}}
 Authorization: Bearer {{token}}
 
 {
-  "customerId": "C1",
-  "productId": "P1",
-  "price": 100.00,
-  "discount": 10.00,
-  "quantity": 2,
-  "paymentMethod": "Card",
+  "customerId": "C17270",
+  "productId": "P234890",
+  "price": 164.08,
+  "discount": 0.15,
+  "quantity": 1,
+  "paymentMethod": "Credit Card",
   "orderDate": "2026-01-15",
   "deliveryTimeDays": 3,
   "returned": "No",
-  "totalAmount": 180.00,
-  "shippingCost": 12.00,
-  "profitMargin": 20.00
+  "totalAmount": 139.47,
+  "shippingCost": 7.88,
+  "profitMargin": 31.17
+}
+
+### Create order - referenced customer not found
+POST {{host}}/orders/O-BAD-CUSTOMER
+Content-Type: {{contentType}}
+Authorization: Bearer {{token}}
+
+{
+  "customerId": "UNKNOWN",
+  "productId": "P234890",
+  "price": 164.08,
+  "discount": 0.15,
+  "quantity": 1,
+  "paymentMethod": "Credit Card",
+  "orderDate": "2026-01-15",
+  "deliveryTimeDays": 3,
+  "returned": "No",
+  "totalAmount": 139.47,
+  "shippingCost": 7.88,
+  "profitMargin": 31.17
+}
+
+### Create order - validation error
+POST {{host}}/orders/O-BAD
+Content-Type: {{contentType}}
+Authorization: Bearer {{token}}
+
+{
+  "productId": "P234890",
+  "price": 164.08,
+  "discount": 0.15,
+  "quantity": 1,
+  "paymentMethod": "Credit Card",
+  "orderDate": "2026-01-15",
+  "deliveryTimeDays": 3,
+  "returned": "No",
+  "totalAmount": 139.47,
+  "shippingCost": 7.88,
+  "profitMargin": 31.17
 }
 
 ### Update order
@@ -54,12 +120,12 @@ Content-Type: {{contentType}}
 Authorization: Bearer {{token}}
 
 {
-  "customerId": "C1",
-  "productId": "P1",
+  "customerId": "C17270",
+  "productId": "P234890",
   "price": 120.00,
-  "discount": 5.00,
+  "discount": 0.05,
   "quantity": 1,
-  "paymentMethod": "Card",
+  "paymentMethod": "Credit Card",
   "orderDate": "2026-01-16",
   "deliveryTimeDays": 4,
   "returned": "No",
@@ -76,6 +142,30 @@ Authorization: Bearer {{token}}
 PUT {{host}}/orders/O-DEBUG/cancel
 Authorization: Bearer {{token}}
 
+### Update order - not found
+PUT {{host}}/orders/UNKNOWN
+Content-Type: {{contentType}}
+Authorization: Bearer {{token}}
+
+{
+  "customerId": "C17270",
+  "productId": "P234890",
+  "price": 120.00,
+  "discount": 0.05,
+  "quantity": 1,
+  "paymentMethod": "Credit Card",
+  "orderDate": "2026-01-16",
+  "deliveryTimeDays": 4,
+  "returned": "No",
+  "totalAmount": 114.00,
+  "shippingCost": 10.00,
+  "profitMargin": 18.00
+}
+
 ### Delete order
 DELETE {{host}}/orders/O-DEBUG
+Authorization: Bearer {{token}}
+
+### Delete order - not found
+DELETE {{host}}/orders/UNKNOWN
 Authorization: Bearer {{token}}

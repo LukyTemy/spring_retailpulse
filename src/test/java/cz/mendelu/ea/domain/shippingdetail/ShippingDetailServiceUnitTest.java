@@ -136,6 +136,8 @@ class ShippingDetailServiceUnitTest {
 
   @Test
   void deleteShippingDetailDelegatesToRepository() {
+    when(repository.existsById(77L)).thenReturn(true);
+
     service.deleteShippingDetail(77L);
 
     verify(repository).deleteById(77L);

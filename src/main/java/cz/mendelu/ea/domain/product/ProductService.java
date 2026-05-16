@@ -1,5 +1,6 @@
 package cz.mendelu.ea.domain.product;
 
+import cz.mendelu.ea.utils.exceptions.NotFoundException;
 import cz.mendelu.ea.utils.pagination.Pagination;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -65,15 +66,10 @@ public class ProductService {
   @CacheEvict(value = {"products", "product", "analytics"}, allEntries = true)
   @Transactional
   public void deleteProduct(String id) {
-    repository
-        .findById(id)
-        .ifPresent(
-            product -> {
-              product.getOrders().forEach(order -> order.setProduct(null));
-              product.getOrderItems().forEach(item -> item.setProduct(null));
-
-              repository.delete(product);
-            });
+    Product product = repository.findById(id).orElseThrow(NotFoundException::new);
+    product.getOrders().forEach(order -> order.setProduct(null));
+    product.getOrderItems().forEach(item -> item.setProduct(null));
+    repository.delete(product);
   }
 
   private boolean matchesSearch(Product product, String search) {

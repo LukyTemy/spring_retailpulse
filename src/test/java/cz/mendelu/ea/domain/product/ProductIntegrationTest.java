@@ -208,6 +208,20 @@ class ProductIntegrationTest {
   }
 
   @Test
+  void testUpdateProduct_MissingCategory_BadRequest() {
+    var token = auth.login("admin-test");
+    given()
+        .auth()
+        .oauth2(token)
+        .contentType("application/json")
+        .body("{}")
+        .when()
+        .put("/products/P1")
+        .then()
+        .statusCode(400);
+  }
+
+  @Test
   void testCreateProduct_MissingCategory_BadRequest() {
     var token = auth.login("admin-test");
     given()
@@ -244,5 +258,11 @@ class ProductIntegrationTest {
     given().auth().oauth2(token).when().delete("/products/" + generatedId).then().statusCode(204);
 
     given().auth().oauth2(token).when().get("/products/" + generatedId).then().statusCode(404);
+  }
+
+  @Test
+  void testDeleteProduct_NotFound() {
+    var token = auth.login("admin-test");
+    given().auth().oauth2(token).when().delete("/products/UNKNOWN").then().statusCode(404);
   }
 }

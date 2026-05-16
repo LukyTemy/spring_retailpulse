@@ -85,6 +85,7 @@ public class OrderService {
   @CacheEvict(value = {"orders", "order", "analytics"}, allEntries = true)
   @Transactional
   public void deleteOrder(String id) {
+    if (!repository.existsById(id)) throw new NotFoundException();
     repository.deleteById(id);
   }
 
