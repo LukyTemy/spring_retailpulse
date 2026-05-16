@@ -48,11 +48,11 @@ class ShippingDetailServiceUnitTest {
     ShippingDetail d2 = shippingDetail(2L, null, "Yes", 5);
     when(repository.findAll()).thenReturn(List.of(d1, d2));
 
-    List<ShippingDetail> orderResult = service.getShippingDetails(1, "O1", "shippingDetailId", "asc");
+    List<ShippingDetail> orderResult =
+        service.getShippingDetails(1, "O1", "shippingDetailId", "asc");
     List<ShippingDetail> returnedResult =
         service.getShippingDetails(1, "yes", "shippingDetailId", "asc");
-    List<ShippingDetail> daysResult =
-        service.getShippingDetails(1, "5", "shippingDetailId", "asc");
+    List<ShippingDetail> daysResult = service.getShippingDetails(1, "5", "shippingDetailId", "asc");
 
     assertThat(orderResult).containsExactly(d1);
     assertThat(returnedResult).containsExactly(d2);
@@ -67,8 +67,7 @@ class ShippingDetailServiceUnitTest {
     ShippingDetail d3 = shippingDetail(3L, null, "No", 5);
     when(repository.findAll()).thenReturn(List.of(d1, d2, d3));
 
-    List<ShippingDetail> result =
-        service.getShippingDetails(1, null, "deliveryTimeDays", "desc");
+    List<ShippingDetail> result = service.getShippingDetails(1, null, "deliveryTimeDays", "desc");
 
     assertThat(result).extracting(ShippingDetail::getShippingDetailId).containsExactly(2L, 3L, 1L);
     verify(repository).findAll();

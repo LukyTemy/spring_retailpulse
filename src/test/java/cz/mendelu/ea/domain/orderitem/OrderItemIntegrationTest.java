@@ -49,7 +49,8 @@ public class OrderItemIntegrationTest {
   public void testCreateOrderItem_Unauthorized() {
     given()
         .contentType(ContentType.JSON)
-        .body("{\"orderId\": \"O1\", \"productId\": \"P1\", \"quantity\": 1, \"discountApplied\": 0.0, \"totalAmount\": 100.0}")
+        .body(
+            "{\"orderId\": \"O1\", \"productId\": \"P1\", \"quantity\": 1, \"discountApplied\": 0.0, \"totalAmount\": 100.0}")
         .when()
         .post("/order-items")
         .then()
@@ -65,11 +66,16 @@ public class OrderItemIntegrationTest {
         .contentType(ContentType.JSON)
         .body(
             Map.of(
-                "orderId", "O1",
-                "productId", "P1",
-                "quantity", 1,
-                "discountApplied", 0.0,
-                "totalAmount", 100.0))
+                "orderId",
+                "O1",
+                "productId",
+                "P1",
+                "quantity",
+                1,
+                "discountApplied",
+                0.0,
+                "totalAmount",
+                100.0))
         .when()
         .post("/order-items")
         .then()
@@ -205,11 +211,16 @@ public class OrderItemIntegrationTest {
         .contentType(ContentType.JSON)
         .body(
             Map.of(
-                "orderId", "UNKNOWN",
-                "productId", "P2",
-                "quantity", 3,
-                "discountApplied", 5.0,
-                "totalAmount", 145.0))
+                "orderId",
+                "UNKNOWN",
+                "productId",
+                "P2",
+                "quantity",
+                3,
+                "discountApplied",
+                5.0,
+                "totalAmount",
+                145.0))
         .when()
         .post("/order-items")
         .then()
@@ -225,11 +236,16 @@ public class OrderItemIntegrationTest {
         .contentType(ContentType.JSON)
         .body(
             Map.of(
-                "orderId", "O2",
-                "productId", "UNKNOWN",
-                "quantity", 3,
-                "discountApplied", 5.0,
-                "totalAmount", 145.0))
+                "orderId",
+                "O2",
+                "productId",
+                "UNKNOWN",
+                "quantity",
+                3,
+                "discountApplied",
+                5.0,
+                "totalAmount",
+                145.0))
         .when()
         .post("/order-items")
         .then()
@@ -273,11 +289,16 @@ public class OrderItemIntegrationTest {
         .contentType(ContentType.JSON)
         .body(
             Map.of(
-                "orderId", "O1",
-                "productId", "P1",
-                "quantity", 2,
-                "discountApplied", 10.0,
-                "totalAmount", 180.0))
+                "orderId",
+                "O1",
+                "productId",
+                "P1",
+                "quantity",
+                2,
+                "discountApplied",
+                10.0,
+                "totalAmount",
+                180.0))
         .when()
         .put("/order-items/9999")
         .then()
@@ -300,11 +321,16 @@ public class OrderItemIntegrationTest {
         .contentType(ContentType.JSON)
         .body(
             Map.of(
-                "orderId", "O1",
-                "productId", "P1",
-                "quantity", 5,
-                "discountApplied", 20.0,
-                "totalAmount", 400.0))
+                "orderId",
+                "O1",
+                "productId",
+                "P1",
+                "quantity",
+                5,
+                "discountApplied",
+                20.0,
+                "totalAmount",
+                400.0))
         .when()
         .put("/order-items/1")
         .then()
@@ -341,11 +367,16 @@ public class OrderItemIntegrationTest {
         .contentType(ContentType.JSON)
         .body(
             Map.of(
-                "orderId", "O2",
-                "productId", "P2",
-                "quantity", 3,
-                "discountApplied", 5.0,
-                "totalAmount", 145.0))
+                "orderId",
+                "O2",
+                "productId",
+                "P2",
+                "quantity",
+                3,
+                "discountApplied",
+                5.0,
+                "totalAmount",
+                145.0))
         .when()
         .post("/order-items")
         .then()

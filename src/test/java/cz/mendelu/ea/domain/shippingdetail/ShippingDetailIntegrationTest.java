@@ -49,7 +49,8 @@ public class ShippingDetailIntegrationTest {
   public void testCreateShippingDetail_Unauthorized() {
     given()
         .contentType(ContentType.JSON)
-        .body("{\"orderId\": \"O1\", \"shippingCost\": 10.0, \"deliveryTimeDays\": 3, \"returned\": \"No\"}")
+        .body(
+            "{\"orderId\": \"O1\", \"shippingCost\": 10.0, \"deliveryTimeDays\": 3, \"returned\": \"No\"}")
         .when()
         .post("/shipping-details")
         .then()
@@ -64,11 +65,7 @@ public class ShippingDetailIntegrationTest {
         .oauth2(token)
         .contentType(ContentType.JSON)
         .body(
-            Map.of(
-                "orderId", "O2",
-                "shippingCost", 10.0,
-                "deliveryTimeDays", 3,
-                "returned", "No"))
+            Map.of("orderId", "O2", "shippingCost", 10.0, "deliveryTimeDays", 3, "returned", "No"))
         .when()
         .post("/shipping-details")
         .then()
@@ -207,10 +204,7 @@ public class ShippingDetailIntegrationTest {
         .contentType(ContentType.JSON)
         .body(
             Map.of(
-                "orderId", "UNKNOWN",
-                "shippingCost", 9.5,
-                "deliveryTimeDays", 4,
-                "returned", "No"))
+                "orderId", "UNKNOWN", "shippingCost", 9.5, "deliveryTimeDays", 4, "returned", "No"))
         .when()
         .post("/shipping-details")
         .then()
@@ -248,7 +242,13 @@ public class ShippingDetailIntegrationTest {
   @Test
   public void testGetShippingDetailByOrderId_NotFound() {
     var token = auth.login("admin-test");
-    given().auth().oauth2(token).when().get("/shipping-details/order/UNKNOWN").then().statusCode(404);
+    given()
+        .auth()
+        .oauth2(token)
+        .when()
+        .get("/shipping-details/order/UNKNOWN")
+        .then()
+        .statusCode(404);
   }
 
   @Test
@@ -259,11 +259,7 @@ public class ShippingDetailIntegrationTest {
         .oauth2(token)
         .contentType(ContentType.JSON)
         .body(
-            Map.of(
-                "orderId", "O1",
-                "shippingCost", 15.0,
-                "deliveryTimeDays", 5,
-                "returned", "Yes"))
+            Map.of("orderId", "O1", "shippingCost", 15.0, "deliveryTimeDays", 5, "returned", "Yes"))
         .when()
         .put("/shipping-details/9999")
         .then()
@@ -285,11 +281,7 @@ public class ShippingDetailIntegrationTest {
         .oauth2(token)
         .contentType(ContentType.JSON)
         .body(
-            Map.of(
-                "orderId", "O1",
-                "shippingCost", 15.0,
-                "deliveryTimeDays", 5,
-                "returned", "Yes"))
+            Map.of("orderId", "O1", "shippingCost", 15.0, "deliveryTimeDays", 5, "returned", "Yes"))
         .when()
         .put("/shipping-details/1")
         .then()
@@ -326,11 +318,7 @@ public class ShippingDetailIntegrationTest {
         .oauth2(token)
         .contentType(ContentType.JSON)
         .body(
-            Map.of(
-                "orderId", "O2",
-                "shippingCost", 9.5,
-                "deliveryTimeDays", 4,
-                "returned", "Yes"))
+            Map.of("orderId", "O2", "shippingCost", 9.5, "deliveryTimeDays", 4, "returned", "Yes"))
         .when()
         .post("/shipping-details")
         .then()

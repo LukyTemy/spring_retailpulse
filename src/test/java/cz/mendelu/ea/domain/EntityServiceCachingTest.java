@@ -72,8 +72,10 @@ class EntityServiceCachingTest {
     when(customerRepository.findAll()).thenReturn(List.of(customer));
     when(customerRepository.findById("C1")).thenReturn(Optional.of(customer));
 
-    assertThat(customerService.getCustomers(1, null, "customerId", "asc")).containsExactly(customer);
-    assertThat(customerService.getCustomers(1, null, "customerId", "asc")).containsExactly(customer);
+    assertThat(customerService.getCustomers(1, null, "customerId", "asc"))
+        .containsExactly(customer);
+    assertThat(customerService.getCustomers(1, null, "customerId", "asc"))
+        .containsExactly(customer);
     assertThat(customerService.getCustomer("C1")).contains(customer);
     assertThat(customerService.getCustomer("C1")).contains(customer);
 
@@ -85,12 +87,12 @@ class EntityServiceCachingTest {
   void customerMutationEvictsCaches() {
     Customer firstCustomer = customer("C1");
     Customer secondCustomer = customer("C2");
-    when(customerRepository.findAll())
-        .thenReturn(List.of(firstCustomer), List.of(secondCustomer));
+    when(customerRepository.findAll()).thenReturn(List.of(firstCustomer), List.of(secondCustomer));
 
     customerService.getCustomers(1, null, "customerId", "asc");
     customerService.createCustomer(customer("C3"));
-    assertThat(customerService.getCustomers(1, null, "customerId", "asc")).containsExactly(secondCustomer);
+    assertThat(customerService.getCustomers(1, null, "customerId", "asc"))
+        .containsExactly(secondCustomer);
 
     verify(customerRepository, times(2)).findAll();
   }
@@ -146,7 +148,8 @@ class EntityServiceCachingTest {
 
     orderItemService.getOrderItems(1, null, "orderItemId", "asc");
     orderItemService.createOrderItem(orderItem(3L));
-    assertThat(orderItemService.getOrderItems(1, null, "orderItemId", "asc")).containsExactly(secondItem);
+    assertThat(orderItemService.getOrderItems(1, null, "orderItemId", "asc"))
+        .containsExactly(secondItem);
 
     verify(orderItemRepository, times(2)).findAll();
   }
@@ -158,8 +161,10 @@ class EntityServiceCachingTest {
     when(shippingDetailRepository.findDetailedById(1L)).thenReturn(Optional.of(detail));
     when(shippingDetailRepository.findDetailedByOrderId("O1")).thenReturn(Optional.of(detail));
 
-    assertThat(shippingDetailService.getShippingDetails(1, null, "shippingDetailId", "asc")).containsExactly(detail);
-    assertThat(shippingDetailService.getShippingDetails(1, null, "shippingDetailId", "asc")).containsExactly(detail);
+    assertThat(shippingDetailService.getShippingDetails(1, null, "shippingDetailId", "asc"))
+        .containsExactly(detail);
+    assertThat(shippingDetailService.getShippingDetails(1, null, "shippingDetailId", "asc"))
+        .containsExactly(detail);
     assertThat(shippingDetailService.getShippingDetail(1L)).contains(detail);
     assertThat(shippingDetailService.getShippingDetail(1L)).contains(detail);
     assertThat(shippingDetailService.getShippingDetailByOrderId("O1")).contains(detail);
@@ -179,7 +184,8 @@ class EntityServiceCachingTest {
 
     shippingDetailService.getShippingDetails(1, null, "shippingDetailId", "asc");
     shippingDetailService.updateShippingDetail(3L, shippingDetail(0L));
-    assertThat(shippingDetailService.getShippingDetails(1, null, "shippingDetailId", "asc")).containsExactly(secondDetail);
+    assertThat(shippingDetailService.getShippingDetails(1, null, "shippingDetailId", "asc"))
+        .containsExactly(secondDetail);
 
     verify(shippingDetailRepository, times(2)).findAll();
   }

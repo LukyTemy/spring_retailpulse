@@ -46,7 +46,8 @@ class OrderIntegrationTest {
   void testCreateOrder_Unauthorized() {
     given()
         .contentType(ContentType.JSON)
-        .body("{\"customerId\": \"C1\", \"productId\": \"P1\", \"price\": 100.0, \"discount\": 0.0, \"quantity\": 1, \"paymentMethod\": \"Card\", \"orderDate\": \"2026-01-01\", \"deliveryTimeDays\": 3, \"returned\": \"No\", \"totalAmount\": 100.0, \"shippingCost\": 10.0, \"profitMargin\": 20.0}")
+        .body(
+            "{\"customerId\": \"C1\", \"productId\": \"P1\", \"price\": 100.0, \"discount\": 0.0, \"quantity\": 1, \"paymentMethod\": \"Card\", \"orderDate\": \"2026-01-01\", \"deliveryTimeDays\": 3, \"returned\": \"No\", \"totalAmount\": 100.0, \"shippingCost\": 10.0, \"profitMargin\": 20.0}")
         .when()
         .post("/orders/O-UNAUTH")
         .then()
@@ -60,7 +61,8 @@ class OrderIntegrationTest {
         .auth()
         .oauth2(token)
         .contentType(ContentType.JSON)
-        .body("{\"customerId\": \"C1\", \"productId\": \"P1\", \"price\": 100.0, \"discount\": 0.0, \"quantity\": 1, \"paymentMethod\": \"Card\", \"orderDate\": \"2026-01-01\", \"deliveryTimeDays\": 3, \"returned\": \"No\", \"totalAmount\": 100.0, \"shippingCost\": 10.0, \"profitMargin\": 20.0}")
+        .body(
+            "{\"customerId\": \"C1\", \"productId\": \"P1\", \"price\": 100.0, \"discount\": 0.0, \"quantity\": 1, \"paymentMethod\": \"Card\", \"orderDate\": \"2026-01-01\", \"deliveryTimeDays\": 3, \"returned\": \"No\", \"totalAmount\": 100.0, \"shippingCost\": 10.0, \"profitMargin\": 20.0}")
         .when()
         .post("/orders/O-FORBIDDEN")
         .then()

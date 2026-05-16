@@ -53,20 +53,26 @@ public class OrderService {
     return repository.findDetailedById(id);
   }
 
-  @CacheEvict(value = {"orders", "order", "analytics"}, allEntries = true)
+  @CacheEvict(
+      value = {"orders", "order", "analytics"},
+      allEntries = true)
   @Transactional
   public Order createOrder(Order order) {
     return repository.save(order);
   }
 
-  @CacheEvict(value = {"orders", "order", "analytics"}, allEntries = true)
+  @CacheEvict(
+      value = {"orders", "order", "analytics"},
+      allEntries = true)
   @Transactional
   public Order updateOrder(String id, Order order) {
     order.setOrderId(id);
     return repository.save(order);
   }
 
-  @CacheEvict(value = {"orders", "order", "analytics"}, allEntries = true)
+  @CacheEvict(
+      value = {"orders", "order", "analytics"},
+      allEntries = true)
   @Transactional
   public Order markAsReturned(String id) {
     Order order = repository.findById(id).orElseThrow(NotFoundException::new);
@@ -74,7 +80,9 @@ public class OrderService {
     return repository.save(order);
   }
 
-  @CacheEvict(value = {"orders", "order", "analytics"}, allEntries = true)
+  @CacheEvict(
+      value = {"orders", "order", "analytics"},
+      allEntries = true)
   @Transactional
   public Order cancelOrder(String id) {
     Order order = repository.findById(id).orElseThrow(NotFoundException::new);
@@ -82,7 +90,9 @@ public class OrderService {
     return repository.save(order);
   }
 
-  @CacheEvict(value = {"orders", "order", "analytics"}, allEntries = true)
+  @CacheEvict(
+      value = {"orders", "order", "analytics"},
+      allEntries = true)
   @Transactional
   public void deleteOrder(String id) {
     if (!repository.existsById(id)) throw new NotFoundException();

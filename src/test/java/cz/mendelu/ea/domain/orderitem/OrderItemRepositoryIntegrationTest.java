@@ -81,8 +81,7 @@ class OrderItemRepositoryIntegrationTest {
   void testFindByOrder_OrderDateBetween() {
     List<OrderItem> result = new ArrayList<>();
     orderItemRepository
-        .findByOrder_OrderDateBetween(
-            LocalDate.parse("2026-01-01"), LocalDate.parse("2026-01-31"))
+        .findByOrder_OrderDateBetween(LocalDate.parse("2026-01-01"), LocalDate.parse("2026-01-31"))
         .forEach(result::add);
 
     assertThat(result).hasSize(1);
@@ -92,8 +91,7 @@ class OrderItemRepositoryIntegrationTest {
   void testFindByOrder_OrderDateBetween_NoMatch() {
     List<OrderItem> result = new ArrayList<>();
     orderItemRepository
-        .findByOrder_OrderDateBetween(
-            LocalDate.parse("2025-01-01"), LocalDate.parse("2025-12-31"))
+        .findByOrder_OrderDateBetween(LocalDate.parse("2025-01-01"), LocalDate.parse("2025-12-31"))
         .forEach(result::add);
 
     assertThat(result).isEmpty();

@@ -51,18 +51,24 @@ public class CustomerService {
     return repository.findById(id);
   }
 
-  @CacheEvict(value = {"customers", "customer", "analytics"}, allEntries = true)
+  @CacheEvict(
+      value = {"customers", "customer", "analytics"},
+      allEntries = true)
   public Customer createCustomer(Customer customer) {
     return repository.save(customer);
   }
 
-  @CacheEvict(value = {"customers", "customer", "analytics"}, allEntries = true)
+  @CacheEvict(
+      value = {"customers", "customer", "analytics"},
+      allEntries = true)
   public Customer updateCustomer(String id, Customer customer) {
     customer.setCustomerId(id);
     return repository.save(customer);
   }
 
-  @CacheEvict(value = {"customers", "customer", "analytics"}, allEntries = true)
+  @CacheEvict(
+      value = {"customers", "customer", "analytics"},
+      allEntries = true)
   public void deleteCustomer(String id) {
     if (!repository.existsById(id)) throw new NotFoundException();
     repository.deleteById(id);

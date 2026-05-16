@@ -51,18 +51,24 @@ public class UserService {
     return repository.findById(id);
   }
 
-  @CacheEvict(value = {"users", "user"}, allEntries = true)
+  @CacheEvict(
+      value = {"users", "user"},
+      allEntries = true)
   public User createUser(User user) {
     return repository.save(user);
   }
 
-  @CacheEvict(value = {"users", "user"}, allEntries = true)
+  @CacheEvict(
+      value = {"users", "user"},
+      allEntries = true)
   public User updateUser(Long id, User user) {
     user.setId(id);
     return repository.save(user);
   }
 
-  @CacheEvict(value = {"users", "user"}, allEntries = true)
+  @CacheEvict(
+      value = {"users", "user"},
+      allEntries = true)
   public void deleteUser(Long id) {
     if (!repository.existsById(id)) throw new NotFoundException();
     repository.deleteById(id);

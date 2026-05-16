@@ -52,18 +52,24 @@ public class ProductService {
     return repository.findById(id);
   }
 
-  @CacheEvict(value = {"products", "product", "analytics"}, allEntries = true)
+  @CacheEvict(
+      value = {"products", "product", "analytics"},
+      allEntries = true)
   public Product createProduct(Product product) {
     return repository.save(product);
   }
 
-  @CacheEvict(value = {"products", "product", "analytics"}, allEntries = true)
+  @CacheEvict(
+      value = {"products", "product", "analytics"},
+      allEntries = true)
   public Product updateProduct(String id, Product product) {
     product.setProductId(id);
     return repository.save(product);
   }
 
-  @CacheEvict(value = {"products", "product", "analytics"}, allEntries = true)
+  @CacheEvict(
+      value = {"products", "product", "analytics"},
+      allEntries = true)
   @Transactional
   public void deleteProduct(String id) {
     Product product = repository.findById(id).orElseThrow(NotFoundException::new);

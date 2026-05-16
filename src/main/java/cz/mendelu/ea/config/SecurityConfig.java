@@ -6,7 +6,6 @@ import java.util.stream.Collectors;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.convert.converter.Converter;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -41,9 +40,9 @@ public class SecurityConfig {
                     .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html")
                     .permitAll()
                     .requestMatchers("//analytics/**")
-//                    .requestMatchers(HttpMethod.OPTIONS, "/**")
-//                    .permitAll()
-//                    .requestMatchers("/analytics/**")
+                    //                    .requestMatchers(HttpMethod.OPTIONS, "/**")
+                    //                    .permitAll()
+                    //                    .requestMatchers("/analytics/**")
                     .hasAnyRole("SUPERADMIN", "OFFICER")
                     .requestMatchers("/users/**")
                     .hasRole("SUPERADMIN")
@@ -81,14 +80,14 @@ public class SecurityConfig {
     configuration.setAllowedOrigins(Arrays.asList("http://localhost:3000"));
     configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
     configuration.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type"));
-//    configuration.setAllowedOrigins(
-//        Arrays.asList("http://localhost:3000", "http://127.0.0.1:3000", "http://[::1]:3000"));
-//    configuration.setAllowedMethods(
-//        Arrays.asList("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-//    configuration.setAllowedHeaders(Arrays.asList("*"));
-//    configuration.setExposedHeaders(
-//        Arrays.asList(HttpHeaders.AUTHORIZATION, HttpHeaders.CONTENT_TYPE));
-//    configuration.setAllowCredentials(true);
+    //    configuration.setAllowedOrigins(
+    //        Arrays.asList("http://localhost:3000", "http://127.0.0.1:3000", "http://[::1]:3000"));
+    //    configuration.setAllowedMethods(
+    //        Arrays.asList("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+    //    configuration.setAllowedHeaders(Arrays.asList("*"));
+    //    configuration.setExposedHeaders(
+    //        Arrays.asList(HttpHeaders.AUTHORIZATION, HttpHeaders.CONTENT_TYPE));
+    //    configuration.setAllowCredentials(true);
     UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
     source.registerCorsConfiguration("/**", configuration);
     return source;

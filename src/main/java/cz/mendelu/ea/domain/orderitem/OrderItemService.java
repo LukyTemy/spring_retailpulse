@@ -50,18 +50,24 @@ public class OrderItemService {
     return repository.findDetailedById(id);
   }
 
-  @CacheEvict(value = {"orderItems", "orderItem", "analytics"}, allEntries = true)
+  @CacheEvict(
+      value = {"orderItems", "orderItem", "analytics"},
+      allEntries = true)
   public OrderItem createOrderItem(OrderItem orderItem) {
     return repository.save(orderItem);
   }
 
-  @CacheEvict(value = {"orderItems", "orderItem", "analytics"}, allEntries = true)
+  @CacheEvict(
+      value = {"orderItems", "orderItem", "analytics"},
+      allEntries = true)
   public OrderItem updateOrderItem(Long id, OrderItem orderItem) {
     orderItem.setOrderItemId(id);
     return repository.save(orderItem);
   }
 
-  @CacheEvict(value = {"orderItems", "orderItem", "analytics"}, allEntries = true)
+  @CacheEvict(
+      value = {"orderItems", "orderItem", "analytics"},
+      allEntries = true)
   public void deleteOrderItem(Long id) {
     if (!repository.existsById(id)) throw new NotFoundException();
     repository.deleteById(id);
