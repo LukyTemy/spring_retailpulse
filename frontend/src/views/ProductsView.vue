@@ -16,30 +16,14 @@
     </div>
 
     <div class="bg-surface-elevated rounded-lg shadow-soft border border-hairline overflow-hidden flex flex-col">
-      <div class="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_180px_140px_auto] gap-3 p-4 border-b border-hairline bg-surface-dark">
+      <div class="flex gap-3 p-4 border-b border-hairline bg-surface-dark">
         <input
           v-model="search"
           @keyup.enter="applyFilters"
           type="search"
           placeholder="Search products"
-          class="h-[44px] bg-surface-elevated border border-hairline rounded-md px-4 text-sm text-on-dark placeholder:text-muted focus:outline-none focus:border-primary"
+          class="flex-1 h-[44px] bg-surface-elevated border border-hairline rounded-md px-4 text-sm text-on-dark placeholder:text-muted focus:outline-none focus:border-primary"
         />
-        <select
-          v-model="sort"
-          @change="applyFilters"
-          class="h-[44px] bg-surface-elevated border border-hairline rounded-md px-4 text-sm text-on-dark focus:outline-none focus:border-primary"
-        >
-          <option value="productId">Product ID</option>
-          <option value="category">Category</option>
-        </select>
-        <select
-          v-model="direction"
-          @change="applyFilters"
-          class="h-[44px] bg-surface-elevated border border-hairline rounded-md px-4 text-sm text-on-dark focus:outline-none focus:border-primary"
-        >
-          <option value="asc">Ascending</option>
-          <option value="desc">Descending</option>
-        </select>
         <button
           @click="applyFilters"
           :disabled="isLoading"
@@ -49,12 +33,16 @@
         </button>
       </div>
 
-      <div 
+      <div
         class="grid bg-surface-dark border-b border-hairline text-muted uppercase text-[12px] tracking-widest font-bold pr-4"
         :class="isAdmin ? 'grid-cols-[1.5fr_2fr_1.5fr]' : 'grid-cols-[1.5fr_2fr]'"
       >
-        <div class="p-5">Product ID</div>
-        <div class="p-5">Category</div>
+        <div class="p-5 cursor-pointer hover:text-on-dark select-none transition-colors" @click="toggleSort('productId')">
+          <span class="flex items-center gap-1.5">Product ID<SortArrows column="productId" :sort="sort" :direction="direction" /></span>
+        </div>
+        <div class="p-5 cursor-pointer hover:text-on-dark select-none transition-colors" @click="toggleSort('category')">
+          <span class="flex items-center gap-1.5">Category<SortArrows column="category" :sort="sort" :direction="direction" /></span>
+        </div>
         <div v-if="isAdmin" class="p-5 text-right">Actions</div>
       </div>
       
@@ -139,6 +127,7 @@ import api from '../api'
 import { hasRole } from '../auth'
 import ProductModal from '../components/ProductModal.vue'
 import ConfirmModal from '../components/ConfirmModal.vue'
+import SortArrows from '../components/SortArrows.vue'
 
 const router = useRouter()
 const products = ref([])
@@ -185,6 +174,16 @@ const fetchProducts = async () => {
 const applyFilters = async () => {
   currentPage.value = 1
   await fetchProducts()
+}
+
+const toggleSort = (column) => {
+  if (sort.value === column) {
+    direction.value = direction.value === 'asc' ? 'desc' : 'asc'
+  } else {
+    sort.value = column
+    direction.value = 'asc'
+  }
+  applyFilters()
 }
 
 const previousPage = async () => {

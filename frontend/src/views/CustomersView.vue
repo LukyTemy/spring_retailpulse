@@ -16,13 +16,36 @@
     </div>
 
     <div class="bg-surface-elevated rounded-lg shadow-soft border border-hairline overflow-hidden flex flex-col">
-      <div 
+      <div class="flex gap-3 p-4 border-b border-hairline bg-surface-dark">
+        <input
+          v-model="search"
+          @keyup.enter="applyFilters"
+          type="search"
+          placeholder="Search customers"
+          class="flex-1 h-[44px] bg-surface-elevated border border-hairline rounded-md px-4 text-sm text-on-dark placeholder:text-muted focus:outline-none focus:border-primary"
+        />
+        <button
+          @click="applyFilters"
+          :disabled="isLoading"
+          class="h-[44px] bg-primary text-on-primary px-6 rounded-md font-black text-xs uppercase transition-colors hover:bg-primary-active disabled:opacity-50"
+        >
+          Search
+        </button>
+      </div>
+
+      <div
         class="grid bg-surface-dark border-b border-hairline text-muted uppercase text-[12px] tracking-widest font-bold pr-4"
         :class="isAdmin ? 'grid-cols-[1.5fr_1.5fr_1fr_1.5fr]' : 'grid-cols-[1.5fr_1.5fr_1fr]'"
       >
-        <div class="p-5">Customer ID</div>
-        <div class="p-5">Region</div>
-        <div class="p-5">Age</div>
+        <div class="p-5 cursor-pointer hover:text-on-dark select-none transition-colors" @click="toggleSort('customerId')">
+          <span class="flex items-center gap-1.5">Customer ID<SortArrows column="customerId" :sort="sort" :direction="direction" /></span>
+        </div>
+        <div class="p-5 cursor-pointer hover:text-on-dark select-none transition-colors" @click="toggleSort('region')">
+          <span class="flex items-center gap-1.5">Region<SortArrows column="region" :sort="sort" :direction="direction" /></span>
+        </div>
+        <div class="p-5 cursor-pointer hover:text-on-dark select-none transition-colors" @click="toggleSort('age')">
+          <span class="flex items-center gap-1.5">Age<SortArrows column="age" :sort="sort" :direction="direction" /></span>
+        </div>
         <div v-if="isAdmin" class="p-5 text-right">Actions</div>
       </div>
       
@@ -40,10 +63,10 @@
 
       <div v-else v-bind="containerProps" class="h-[600px] overflow-y-auto">
         <div v-bind="wrapperProps" class="divide-y divide-hairline">
-          <div 
-            v-for="item in virtualCustomers" 
-            :key="item.data.customerId" 
-            @click="goToDetail(item.data.customerId)" 
+          <div
+            v-for="item in virtualCustomers"
+            :key="item.data.customerId"
+            @click="goToDetail(item.data.customerId)"
             class="grid items-center hover:bg-surface-soft/50 transition-colors text-[14px] cursor-pointer"
             :class="isAdmin ? 'grid-cols-[1.5fr_1.5fr_1fr_1.5fr]' : 'grid-cols-[1.5fr_1.5fr_1fr]'"
           >
@@ -60,6 +83,26 @@
             </div>
           </div>
         </div>
+      </div>
+
+      <div class="flex items-center justify-between gap-4 p-4 border-t border-hairline bg-surface-dark">
+        <button
+          @click="previousPage"
+          :disabled="isLoading || currentPage <= 1"
+          class="h-[40px] px-4 rounded-md border border-hairline bg-surface-elevated text-xs font-black uppercase text-on-dark transition-colors hover:border-primary disabled:opacity-40"
+        >
+          Previous
+        </button>
+        <span class="text-muted text-xs font-bold uppercase tracking-widest">
+          Page {{ currentPage }}
+        </span>
+        <button
+          @click="nextPage"
+          :disabled="isLoading || !hasNextPage"
+          class="h-[40px] px-4 rounded-md border border-hairline bg-surface-elevated text-xs font-black uppercase text-on-dark transition-colors hover:border-primary disabled:opacity-40"
+        >
+          Next
+        </button>
       </div>
     </div>
 
@@ -88,6 +131,7 @@ import api from '../api'
 import { hasRole } from '../auth'
 import CustomerModal from '../components/CustomerModal.vue'
 import ConfirmModal from '../components/ConfirmModal.vue'
+import SortArrows from '../components/SortArrows.vue'
 
 const router = useRouter()
 const customers = ref([])
@@ -96,8 +140,14 @@ const isModalOpen = ref(false)
 const isDeleteModalOpen = ref(false)
 const selectedCustomer = ref(null)
 const idToDelete = ref(null)
+const currentPage = ref(1)
+const pageSize = 10
+const search = ref('')
+const sort = ref('customerId')
+const direction = ref('asc')
 
 const isAdmin = computed(() => hasRole('SUPERADMIN'))
+const hasNextPage = computed(() => customers.value.length === pageSize)
 
 const { list: virtualCustomers, containerProps, wrapperProps } = useVirtualList(
   customers,
@@ -109,12 +159,47 @@ const { list: virtualCustomers, containerProps, wrapperProps } = useVirtualList(
 const fetchCustomers = async () => {
   isLoading.value = true
   try {
-    const res = await api.get('/customers')
+    const res = await api.get('/customers', {
+      params: {
+        page: currentPage.value,
+        search: search.value || undefined,
+        sort: sort.value,
+        direction: direction.value
+      }
+    })
     customers.value = res.data.items || []
+    currentPage.value = res.data.page || currentPage.value
   } catch (error) {
   } finally {
     isLoading.value = false
   }
+}
+
+const applyFilters = async () => {
+  currentPage.value = 1
+  await fetchCustomers()
+}
+
+const toggleSort = (column) => {
+  if (sort.value === column) {
+    direction.value = direction.value === 'asc' ? 'desc' : 'asc'
+  } else {
+    sort.value = column
+    direction.value = 'asc'
+  }
+  applyFilters()
+}
+
+const previousPage = async () => {
+  if (currentPage.value <= 1) return
+  currentPage.value -= 1
+  await fetchCustomers()
+}
+
+const nextPage = async () => {
+  if (!hasNextPage.value) return
+  currentPage.value += 1
+  await fetchCustomers()
 }
 
 const goToDetail = (id) => {
