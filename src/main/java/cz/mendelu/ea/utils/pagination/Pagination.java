@@ -1,0 +1,21 @@
+package cz.mendelu.ea.utils.pagination;
+
+import java.util.List;
+
+public final class Pagination {
+
+  public static final int DEFAULT_PAGE = 1;
+  public static final int PAGE_SIZE = 10;
+
+  private Pagination() {}
+
+  public static int normalizePage(int page) {
+    return Math.max(page, DEFAULT_PAGE);
+  }
+
+  public static <T> List<T> page(List<T> items, int page) {
+    int normalizedPage = normalizePage(page);
+    long skip = (long) (normalizedPage - 1) * PAGE_SIZE;
+    return items.stream().skip(skip).limit(PAGE_SIZE).toList();
+  }
+}

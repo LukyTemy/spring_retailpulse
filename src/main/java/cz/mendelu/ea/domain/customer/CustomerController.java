@@ -29,8 +29,16 @@ public class CustomerController {
   @GetMapping(value = "", produces = "application/json")
   @Operation(summary = "List customers")
   @ApiResponses({@ApiResponse(responseCode = "200", description = "Customers listed")})
-  public ArrayResponse<CustomerResponse> getCustomers() {
-    return ArrayResponse.of(customerService.getAllCustomers(), customerMapper::toResponse);
+  public ArrayResponse<CustomerResponse> getCustomers(
+      @RequestParam(defaultValue = "1") int page,
+      @RequestParam(required = false) String search,
+      @RequestParam(defaultValue = "customerId") String sort,
+      @RequestParam(defaultValue = "asc") String direction) {
+    int normalizedPage = customerService.normalizePage(page);
+    return ArrayResponse.of(
+        customerService.getCustomers(normalizedPage, search, sort, direction),
+        customerMapper::toResponse,
+        normalizedPage);
   }
 
   @GetMapping(value = "/{id}", produces = "application/json")

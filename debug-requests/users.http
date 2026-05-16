@@ -1,21 +1,109 @@
+@host = http://localhost:8080
+@contentType = application/json
+@token = {{adminToken}}
+
+### USERS
+
+### Get all users - unauthorized
+GET {{host}}/users
+
+### Get all users - forbidden for officer
+GET {{host}}/users
+Authorization: Bearer {{officerToken}}
+
 ### Get all users
-GET http://localhost:8090/users
-Authorization: Bearer eyJhbGciOiJSUzI1NiIsInR5cCIgOiAiSldUIiwia2lkIiA6ICJoQ2RYRUdjbDdVRDY3OVdObkU4LWo5aHhfUHlGOHEyWVFJejlqcWxkdzYwIn0.eyJleHAiOjE3MTMyOTc3MDUsImlhdCI6MTcxMzI5NzQwNSwianRpIjoiMjE5YWY1MjItNDUwYy00MTU1LTk0MzAtZjgyZGQ1M2NhMDc2IiwiaXNzIjoiaHR0cDovL2xvY2FsaG9zdDo4MDkxL3JlYWxtcy9FQSIsImF1ZCI6ImFjY291bnQiLCJzdWIiOiIxYjUzNWY1OS1jOWRhLTRkMjQtYmMzZi02MzIxZjM4MWExNzUiLCJ0eXAiOiJCZWFyZXIiLCJhenAiOiJ3ZWItYXBwIiwic2Vzc2lvbl9zdGF0ZSI6ImNiNWM5YjMwLWU0NTUtNDE3My04Y2M0LTBlZTJmMWRlNjJiYyIsImFjciI6IjEiLCJhbGxvd2VkLW9yaWdpbnMiOlsiLyoiXSwicmVhbG1fYWNjZXNzIjp7InJvbGVzIjpbIm9mZmxpbmVfYWNjZXNzIiwidW1hX2F1dGhvcml6YXRpb24iLCJkZWZhdWx0LXJvbGVzLWVhIl19LCJyZXNvdXJjZV9hY2Nlc3MiOnsid2ViLWFwcCI6eyJyb2xlcyI6WyJST0xFX09GRklDRVIiXX0sImFjY291bnQiOnsicm9sZXMiOlsibWFuYWdlLWFjY291bnQiLCJtYW5hZ2UtYWNjb3VudC1saW5rcyIsInZpZXctcHJvZmlsZSJdfX0sInNjb3BlIjoiZW1haWwgcHJvZmlsZSIsInNpZCI6ImNiNWM5YjMwLWU0NTUtNDE3My04Y2M0LTBlZTJmMWRlNjJiYyIsImVtYWlsX3ZlcmlmaWVkIjpmYWxzZSwibmFtZSI6Ik9mZmljZXIgMSIsInByZWZlcnJlZF91c2VybmFtZSI6Im9mZmljZXIxIiwiZ2l2ZW5fbmFtZSI6Ik9mZmljZXIiLCJmYW1pbHlfbmFtZSI6IjEiLCJlbWFpbCI6Imppam9qamlvakBva3AifQ.DbnrlDhiLmd0OUSO5MbH1uOBxA7bxU1LWN7H2ufdrrE_V2ewHyF-OoIS9woCJLDWY2kJEXudCP_St7kvVSVLFQj37RCCe5f2i7XPJBEA9Bre9YjxEd_d9fXd1Jk38WQdBeudiTgPr_VTPuWC0JjW9HCqrFQFOpW69KKmgXil2VZni3NJE2gVwTic7-fcnmVCAxr1OsR27jZ85uBTTDBTZF-wAoLUR414DEUn8RcOwJ-437b9wUQDl5A07viFeWkamxf_vr3ZA-Ft-mm8gZXO1qMFYQopxcZ1i4pOwOiW8JAE4Zrem3lTI-phO6MimlGAteb1JcpEnUkg4FlD_o6T0A
+GET {{host}}/users
+Authorization: Bearer {{token}}
 
-### Get a user by id
-GET http://localhost:8090/users/1
-Authorization: Bearer eyJhbGciOiJSUzI1NiIsInR5cCIgOiAiSldUIiwia2lkIiA6ICJoQ2RYRUdjbDdVRDY3OVdObkU4LWo5aHhfUHlGOHEyWVFJejlqcWxkdzYwIn0.eyJleHAiOjE3MTMyOTc3MDUsImlhdCI6MTcxMzI5NzQwNSwianRpIjoiMjE5YWY1MjItNDUwYy00MTU1LTk0MzAtZjgyZGQ1M2NhMDc2IiwiaXNzIjoiaHR0cDovL2xvY2FsaG9zdDo4MDkxL3JlYWxtcy9FQSIsImF1ZCI6ImFjY291bnQiLCJzdWIiOiIxYjUzNWY1OS1jOWRhLTRkMjQtYmMzZi02MzIxZjM4MWExNzUiLCJ0eXAiOiJCZWFyZXIiLCJhenAiOiJ3ZWItYXBwIiwic2Vzc2lvbl9zdGF0ZSI6ImNiNWM5YjMwLWU0NTUtNDE3My04Y2M0LTBlZTJmMWRlNjJiYyIsImFjciI6IjEiLCJhbGxvd2VkLW9yaWdpbnMiOlsiLyoiXSwicmVhbG1fYWNjZXNzIjp7InJvbGVzIjpbIm9mZmxpbmVfYWNjZXNzIiwidW1hX2F1dGhvcml6YXRpb24iLCJkZWZhdWx0LXJvbGVzLWVhIl19LCJyZXNvdXJjZV9hY2Nlc3MiOnsid2ViLWFwcCI6eyJyb2xlcyI6WyJST0xFX09GRklDRVIiXX0sImFjY291bnQiOnsicm9sZXMiOlsibWFuYWdlLWFjY291bnQiLCJtYW5hZ2UtYWNjb3VudC1saW5rcyIsInZpZXctcHJvZmlsZSJdfX0sInNjb3BlIjoiZW1haWwgcHJvZmlsZSIsInNpZCI6ImNiNWM5YjMwLWU0NTUtNDE3My04Y2M0LTBlZTJmMWRlNjJiYyIsImVtYWlsX3ZlcmlmaWVkIjpmYWxzZSwibmFtZSI6Ik9mZmljZXIgMSIsInByZWZlcnJlZF91c2VybmFtZSI6Im9mZmljZXIxIiwiZ2l2ZW5fbmFtZSI6Ik9mZmljZXIiLCJmYW1pbHlfbmFtZSI6IjEiLCJlbWFpbCI6Imppam9qamlvakBva3AifQ.DbnrlDhiLmd0OUSO5MbH1uOBxA7bxU1LWN7H2ufdrrE_V2ewHyF-OoIS9woCJLDWY2kJEXudCP_St7kvVSVLFQj37RCCe5f2i7XPJBEA9Bre9YjxEd_d9fXd1Jk38WQdBeudiTgPr_VTPuWC0JjW9HCqrFQFOpW69KKmgXil2VZni3NJE2gVwTic7-fcnmVCAxr1OsR27jZ85uBTTDBTZF-wAoLUR414DEUn8RcOwJ-437b9wUQDl5A07viFeWkamxf_vr3ZA-Ft-mm8gZXO1qMFYQopxcZ1i4pOwOiW8JAE4Zrem3lTI-phO6MimlGAteb1JcpEnUkg4FlD_o6T0A
+### Get users second page
+GET {{host}}/users?page=2
+Authorization: Bearer {{token}}
 
-### Create a new user with some accounts
-POST http://localhost:8090/users
-Content-Type: application/json
-Authorization: Bearer eyJhbGciOiJSUzI1NiIsInR5cCIgOiAiSldUIiwia2lkIiA6ICJoQ2RYRUdjbDdVRDY3OVdObkU4LWo5aHhfUHlGOHEyWVFJejlqcWxkdzYwIn0.eyJleHAiOjE3MTMyOTc3MDUsImlhdCI6MTcxMzI5NzQwNSwianRpIjoiMjE5YWY1MjItNDUwYy00MTU1LTk0MzAtZjgyZGQ1M2NhMDc2IiwiaXNzIjoiaHR0cDovL2xvY2FsaG9zdDo4MDkxL3JlYWxtcy9FQSIsImF1ZCI6ImFjY291bnQiLCJzdWIiOiIxYjUzNWY1OS1jOWRhLTRkMjQtYmMzZi02MzIxZjM4MWExNzUiLCJ0eXAiOiJCZWFyZXIiLCJhenAiOiJ3ZWItYXBwIiwic2Vzc2lvbl9zdGF0ZSI6ImNiNWM5YjMwLWU0NTUtNDE3My04Y2M0LTBlZTJmMWRlNjJiYyIsImFjciI6IjEiLCJhbGxvd2VkLW9yaWdpbnMiOlsiLyoiXSwicmVhbG1fYWNjZXNzIjp7InJvbGVzIjpbIm9mZmxpbmVfYWNjZXNzIiwidW1hX2F1dGhvcml6YXRpb24iLCJkZWZhdWx0LXJvbGVzLWVhIl19LCJyZXNvdXJjZV9hY2Nlc3MiOnsid2ViLWFwcCI6eyJyb2xlcyI6WyJST0xFX09GRklDRVIiXX0sImFjY291bnQiOnsicm9sZXMiOlsibWFuYWdlLWFjY291bnQiLCJtYW5hZ2UtYWNjb3VudC1saW5rcyIsInZpZXctcHJvZmlsZSJdfX0sInNjb3BlIjoiZW1haWwgcHJvZmlsZSIsInNpZCI6ImNiNWM5YjMwLWU0NTUtNDE3My04Y2M0LTBlZTJmMWRlNjJiYyIsImVtYWlsX3ZlcmlmaWVkIjpmYWxzZSwibmFtZSI6Ik9mZmljZXIgMSIsInByZWZlcnJlZF91c2VybmFtZSI6Im9mZmljZXIxIiwiZ2l2ZW5fbmFtZSI6Ik9mZmljZXIiLCJmYW1pbHlfbmFtZSI6IjEiLCJlbWFpbCI6Imppam9qamlvakBva3AifQ.DbnrlDhiLmd0OUSO5MbH1uOBxA7bxU1LWN7H2ufdrrE_V2ewHyF-OoIS9woCJLDWY2kJEXudCP_St7kvVSVLFQj37RCCe5f2i7XPJBEA9Bre9YjxEd_d9fXd1Jk38WQdBeudiTgPr_VTPuWC0JjW9HCqrFQFOpW69KKmgXil2VZni3NJE2gVwTic7-fcnmVCAxr1OsR27jZ85uBTTDBTZF-wAoLUR414DEUn8RcOwJ-437b9wUQDl5A07viFeWkamxf_vr3ZA-Ft-mm8gZXO1qMFYQopxcZ1i4pOwOiW8JAE4Zrem3lTI-phO6MimlGAteb1JcpEnUkg4FlD_o6T0A
+### Search users
+GET {{host}}/users?search=admin
+Authorization: Bearer {{token}}
+
+### Sort users by username ascending
+GET {{host}}/users?sort=username&direction=asc
+Authorization: Bearer {{token}}
+
+### Sort users by role descending
+GET {{host}}/users?sort=role&direction=desc
+Authorization: Bearer {{token}}
+
+### Get user by id
+GET {{host}}/users/1
+Authorization: Bearer {{token}}
+
+### Get non-existing user by id
+GET {{host}}/users/999999
+Authorization: Bearer {{token}}
+
+### Create user
+POST {{host}}/users
+Content-Type: {{contentType}}
+Authorization: Bearer {{token}}
 
 {
-    "name": "Ivik",
-    "username": "user1",
-    "accountIds": [1, 2]
+  "username": "debug-user",
+  "email": "debug-user@example.com",
+  "passwordHash": "debug-hash",
+  "role": "OFFICER"
 }
 
-### Delete a user by id
-DELETE http://localhost:8090/users/1
+> {% client.global.set("userId", response.body.content.id); %}
+
+### Create user - forbidden for officer
+POST {{host}}/users
+Content-Type: {{contentType}}
+Authorization: Bearer {{officerToken}}
+
+{
+  "username": "officer-debug-user",
+  "email": "officer-debug-user@example.com",
+  "passwordHash": "debug-hash",
+  "role": "OFFICER"
+}
+
+### Create user - validation error
+POST {{host}}/users
+Content-Type: {{contentType}}
+Authorization: Bearer {{token}}
+
+{
+  "email": "missing-username@example.com",
+  "passwordHash": "debug-hash",
+  "role": "OFFICER"
+}
+
+### Update user
+PUT {{host}}/users/{{userId}}
+Content-Type: {{contentType}}
+Authorization: Bearer {{token}}
+
+{
+  "username": "debug-user-updated",
+  "email": "debug-user-updated@example.com",
+  "passwordHash": "debug-hash",
+  "role": "SUPERADMIN"
+}
+
+### Update user - not found
+PUT {{host}}/users/999999
+Content-Type: {{contentType}}
+Authorization: Bearer {{token}}
+
+{
+  "username": "missing-user",
+  "email": "missing-user@example.com",
+  "passwordHash": "debug-hash",
+  "role": "SUPERADMIN"
+}
+
+### Delete user
+DELETE {{host}}/users/{{userId}}
+Authorization: Bearer {{token}}
+
+### Delete user - not found
+DELETE {{host}}/users/999999
+Authorization: Bearer {{token}}

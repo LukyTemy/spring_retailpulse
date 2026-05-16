@@ -16,12 +16,33 @@
     </div>
 
     <div class="bg-surface-elevated rounded-lg shadow-soft border border-hairline overflow-hidden flex flex-col">
-      <div 
+      <div class="flex gap-3 p-4 border-b border-hairline bg-surface-dark">
+        <input
+          v-model="search"
+          @keyup.enter="applyFilters"
+          type="search"
+          placeholder="Search products"
+          class="flex-1 h-[44px] bg-surface-elevated border border-hairline rounded-md px-4 text-sm text-on-dark placeholder:text-muted focus:outline-none focus:border-primary"
+        />
+        <button
+          @click="applyFilters"
+          :disabled="isLoading"
+          class="h-[44px] bg-primary text-on-primary px-6 rounded-md font-black text-xs uppercase transition-colors hover:bg-primary-active disabled:opacity-50"
+        >
+          Search
+        </button>
+      </div>
+
+      <div
         class="grid bg-surface-dark border-b border-hairline text-muted uppercase text-[12px] tracking-widest font-bold pr-4"
         :class="isAdmin ? 'grid-cols-[1.5fr_2fr_1.5fr]' : 'grid-cols-[1.5fr_2fr]'"
       >
-        <div class="p-5">Product ID</div>
-        <div class="p-5">Category</div>
+        <div class="p-5 cursor-pointer hover:text-on-dark select-none transition-colors" @click="toggleSort('productId')">
+          <span class="flex items-center gap-1.5">Product ID<SortArrows column="productId" :sort="sort" :direction="direction" /></span>
+        </div>
+        <div class="p-5 cursor-pointer hover:text-on-dark select-none transition-colors" @click="toggleSort('category')">
+          <span class="flex items-center gap-1.5">Category<SortArrows column="category" :sort="sort" :direction="direction" /></span>
+        </div>
         <div v-if="isAdmin" class="p-5 text-right">Actions</div>
       </div>
       
@@ -59,6 +80,26 @@
           </div>
         </div>
       </div>
+
+      <div class="flex items-center justify-between gap-4 p-4 border-t border-hairline bg-surface-dark">
+        <button
+          @click="previousPage"
+          :disabled="isLoading || currentPage <= 1"
+          class="h-[40px] px-4 rounded-md border border-hairline bg-surface-elevated text-xs font-black uppercase text-on-dark transition-colors hover:border-primary disabled:opacity-40"
+        >
+          Previous
+        </button>
+        <span class="text-muted text-xs font-bold uppercase tracking-widest">
+          Page {{ currentPage }}
+        </span>
+        <button
+          @click="nextPage"
+          :disabled="isLoading || !hasNextPage"
+          class="h-[40px] px-4 rounded-md border border-hairline bg-surface-elevated text-xs font-black uppercase text-on-dark transition-colors hover:border-primary disabled:opacity-40"
+        >
+          Next
+        </button>
+      </div>
     </div>
 
     <ProductModal 
@@ -86,6 +127,7 @@ import api from '../api'
 import { hasRole } from '../auth'
 import ProductModal from '../components/ProductModal.vue'
 import ConfirmModal from '../components/ConfirmModal.vue'
+import SortArrows from '../components/SortArrows.vue'
 
 const router = useRouter()
 const products = ref([])
@@ -94,8 +136,14 @@ const isModalOpen = ref(false)
 const isDeleteModalOpen = ref(false)
 const selectedProduct = ref(null)
 const idToDelete = ref(null)
+const currentPage = ref(1)
+const pageSize = 10
+const search = ref('')
+const sort = ref('productId')
+const direction = ref('asc')
 
-const isAdmin = computed(() => hasRole('admin'))
+const isAdmin = computed(() => hasRole('SUPERADMIN'))
+const hasNextPage = computed(() => products.value.length === pageSize)
 
 const { list: virtualProducts, containerProps, wrapperProps } = useVirtualList(
   products,
@@ -107,12 +155,47 @@ const { list: virtualProducts, containerProps, wrapperProps } = useVirtualList(
 const fetchProducts = async () => {
   isLoading.value = true
   try {
-    const res = await api.get('/products')
+    const res = await api.get('/products', {
+      params: {
+        page: currentPage.value,
+        search: search.value || undefined,
+        sort: sort.value,
+        direction: direction.value
+      }
+    })
     products.value = res.data.items || []
+    currentPage.value = res.data.page || currentPage.value
   } catch (error) {
   } finally {
     isLoading.value = false
   }
+}
+
+const applyFilters = async () => {
+  currentPage.value = 1
+  await fetchProducts()
+}
+
+const toggleSort = (column) => {
+  if (sort.value === column) {
+    direction.value = direction.value === 'asc' ? 'desc' : 'asc'
+  } else {
+    sort.value = column
+    direction.value = 'asc'
+  }
+  applyFilters()
+}
+
+const previousPage = async () => {
+  if (currentPage.value <= 1) return
+  currentPage.value -= 1
+  await fetchProducts()
+}
+
+const nextPage = async () => {
+  if (!hasNextPage.value) return
+  currentPage.value += 1
+  await fetchProducts()
 }
 
 const goToDetail = (id) => {

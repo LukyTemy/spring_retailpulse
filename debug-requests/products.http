@@ -1,0 +1,97 @@
+@host = http://localhost:8080
+@contentType = application/json
+@token = {{adminToken}}
+
+### PRODUCTS
+
+### Get products - unauthorized
+GET {{host}}/products
+
+### Create product - forbidden for officer
+POST {{host}}/products
+Content-Type: {{contentType}}
+Authorization: Bearer {{officerToken}}
+
+{
+  "category": "Books"
+}
+
+### Get products
+GET {{host}}/products
+Authorization: Bearer {{token}}
+
+### Get products first page
+GET {{host}}/products?page=1
+Authorization: Bearer {{token}}
+
+### Get products second page
+GET {{host}}/products?page=2
+Authorization: Bearer {{token}}
+
+### Search products
+GET {{host}}/products?search=Electronics
+Authorization: Bearer {{token}}
+
+### Sort products by category ascending
+GET {{host}}/products?sort=category&direction=asc
+Authorization: Bearer {{token}}
+
+### Sort products by category descending
+GET {{host}}/products?sort=category&direction=desc
+Authorization: Bearer {{token}}
+
+### Search and sort products
+GET {{host}}/products?page=1&search=home&sort=category&direction=asc
+Authorization: Bearer {{token}}
+
+### Get product by id
+GET {{host}}/products/P234890
+Authorization: Bearer {{token}}
+
+### Get non-existing product by id
+GET {{host}}/products/UNKNOWN
+Authorization: Bearer {{token}}
+
+### Create product
+POST {{host}}/products
+Content-Type: {{contentType}}
+Authorization: Bearer {{token}}
+
+{
+  "category": "Books"
+}
+
+> {% client.global.set("productId", response.body.content.productId); %}
+
+### Create product - validation error
+POST {{host}}/products
+Content-Type: {{contentType}}
+Authorization: Bearer {{token}}
+
+{}
+
+### Update product
+PUT {{host}}/products/{{productId}}
+Content-Type: {{contentType}}
+Authorization: Bearer {{token}}
+
+{
+  "category": "Gaming"
+}
+
+### Update product - not found
+PUT {{host}}/products/UNKNOWN
+Content-Type: {{contentType}}
+Authorization: Bearer {{token}}
+
+{
+  "category": "Gaming"
+}
+
+### Delete product
+DELETE {{host}}/products/{{productId}}
+Authorization: Bearer {{token}}
+
+### Delete product - not found
+DELETE {{host}}/products/UNKNOWN
+Authorization: Bearer {{token}}

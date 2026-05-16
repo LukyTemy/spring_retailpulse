@@ -29,8 +29,16 @@ public class UserController {
   @GetMapping(value = "", produces = "application/json")
   @Operation(summary = "List users")
   @ApiResponses({@ApiResponse(responseCode = "200", description = "Users listed")})
-  public ArrayResponse<UserResponse> getUsers() {
-    return ArrayResponse.of(userService.getAllUsers(), userMapper::toResponse);
+  public ArrayResponse<UserResponse> getUsers(
+      @RequestParam(defaultValue = "1") int page,
+      @RequestParam(required = false) String search,
+      @RequestParam(defaultValue = "id") String sort,
+      @RequestParam(defaultValue = "asc") String direction) {
+    int normalizedPage = userService.normalizePage(page);
+    return ArrayResponse.of(
+        userService.getUsers(normalizedPage, search, sort, direction),
+        userMapper::toResponse,
+        normalizedPage);
   }
 
   @GetMapping(value = "/{id}", produces = "application/json")

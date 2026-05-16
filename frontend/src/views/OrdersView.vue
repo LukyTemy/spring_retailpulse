@@ -13,14 +13,37 @@
     </div>
 
     <div class="bg-surface-elevated rounded-lg shadow-soft border border-hairline overflow-hidden flex flex-col">
-      <div 
+      <div class="flex gap-3 p-4 border-b border-hairline bg-surface-dark">
+        <input
+          v-model="search"
+          @keyup.enter="applyFilters"
+          type="search"
+          placeholder="Search orders"
+          class="flex-1 h-[44px] bg-surface-elevated border border-hairline rounded-md px-4 text-sm text-on-dark placeholder:text-muted focus:outline-none focus:border-primary"
+        />
+        <button
+          @click="applyFilters"
+          :disabled="isLoading"
+          class="h-[44px] bg-primary text-on-primary px-6 rounded-md font-black text-xs uppercase transition-colors hover:bg-primary-active disabled:opacity-50"
+        >
+          Search
+        </button>
+      </div>
+
+      <div
         class="grid bg-surface-dark border-b border-hairline text-muted uppercase text-[12px] tracking-widest font-bold pr-4"
         :class="isAdmin ? 'grid-cols-[1.5fr_1.5fr_1fr_1fr_1.5fr_1.5fr]' : 'grid-cols-[1.5fr_1.5fr_1fr_1fr_1.5fr]'"
       >
-        <div class="p-5">Order ID</div>
+        <div class="p-5 cursor-pointer hover:text-on-dark select-none transition-colors" @click="toggleSort('orderId')">
+          <span class="flex items-center gap-1.5">Order ID<SortArrows column="orderId" :sort="sort" :direction="direction" /></span>
+        </div>
         <div class="p-5">Customer</div>
-        <div class="p-5">Date</div>
-        <div class="p-5 text-right">Amount</div>
+        <div class="p-5 cursor-pointer hover:text-on-dark select-none transition-colors" @click="toggleSort('orderDate')">
+          <span class="flex items-center gap-1.5">Date<SortArrows column="orderDate" :sort="sort" :direction="direction" /></span>
+        </div>
+        <div class="p-5 text-right cursor-pointer hover:text-on-dark select-none transition-colors" @click="toggleSort('totalAmount')">
+          <span class="flex items-center justify-end gap-1.5">Amount<SortArrows column="totalAmount" :sort="sort" :direction="direction" /></span>
+        </div>
         <div class="p-5 text-center">Status</div>
         <div v-if="isAdmin" class="p-5 text-right">Actions</div>
       </div>
@@ -39,10 +62,10 @@
 
       <div v-else v-bind="containerProps" class="h-[600px] overflow-y-auto">
         <div v-bind="wrapperProps" class="divide-y divide-hairline">
-          <div 
-            v-for="item in virtualOrders" 
-            :key="item.data.orderId" 
-            @click="goToDetail(item.data.orderId)" 
+          <div
+            v-for="item in virtualOrders"
+            :key="item.data.orderId"
+            @click="goToDetail(item.data.orderId)"
             class="grid items-center hover:bg-surface-soft/50 transition-colors text-[14px] cursor-pointer"
             :class="isAdmin ? 'grid-cols-[1.5fr_1.5fr_1fr_1fr_1.5fr_1.5fr]' : 'grid-cols-[1.5fr_1.5fr_1fr_1fr_1.5fr]'"
           >
@@ -72,9 +95,29 @@
           </div>
         </div>
       </div>
+
+      <div class="flex items-center justify-between gap-4 p-4 border-t border-hairline bg-surface-dark">
+        <button
+          @click="previousPage"
+          :disabled="isLoading || currentPage <= 1"
+          class="h-[40px] px-4 rounded-md border border-hairline bg-surface-elevated text-xs font-black uppercase text-on-dark transition-colors hover:border-primary disabled:opacity-40"
+        >
+          Previous
+        </button>
+        <span class="text-muted text-xs font-bold uppercase tracking-widest">
+          Page {{ currentPage }}
+        </span>
+        <button
+          @click="nextPage"
+          :disabled="isLoading || !hasNextPage"
+          class="h-[40px] px-4 rounded-md border border-hairline bg-surface-elevated text-xs font-black uppercase text-on-dark transition-colors hover:border-primary disabled:opacity-40"
+        >
+          Next
+        </button>
+      </div>
     </div>
 
-    <ConfirmModal 
+    <ConfirmModal
       :is-open="modalState.isOpen"
       :title="modalState.title"
       :message="modalState.message"
@@ -91,12 +134,19 @@ import { useVirtualList } from '@vueuse/core'
 import api from '../api'
 import { hasRole } from '../auth'
 import ConfirmModal from '../components/ConfirmModal.vue'
+import SortArrows from '../components/SortArrows.vue'
 
 const router = useRouter()
 const orders = ref([])
 const isLoading = ref(true)
+const currentPage = ref(1)
+const pageSize = 10
+const search = ref('')
+const sort = ref('orderId')
+const direction = ref('asc')
 
-const isAdmin = computed(() => hasRole('admin'))
+const isAdmin = computed(() => hasRole('SUPERADMIN'))
+const hasNextPage = computed(() => orders.value.length === pageSize)
 
 const { list: virtualOrders, containerProps, wrapperProps } = useVirtualList(
   orders,
@@ -116,12 +166,47 @@ const modalState = reactive({
 const fetchOrders = async () => {
   isLoading.value = true
   try {
-    const res = await api.get('/orders')
+    const res = await api.get('/orders', {
+      params: {
+        page: currentPage.value,
+        search: search.value || undefined,
+        sort: sort.value,
+        direction: direction.value
+      }
+    })
     orders.value = res.data.items || []
+    currentPage.value = res.data.page || currentPage.value
   } catch (err) {
   } finally {
     isLoading.value = false
   }
+}
+
+const applyFilters = async () => {
+  currentPage.value = 1
+  await fetchOrders()
+}
+
+const toggleSort = (column) => {
+  if (sort.value === column) {
+    direction.value = direction.value === 'asc' ? 'desc' : 'asc'
+  } else {
+    sort.value = column
+    direction.value = 'asc'
+  }
+  applyFilters()
+}
+
+const previousPage = async () => {
+  if (currentPage.value <= 1) return
+  currentPage.value -= 1
+  await fetchOrders()
+}
+
+const nextPage = async () => {
+  if (!hasNextPage.value) return
+  currentPage.value += 1
+  await fetchOrders()
 }
 
 const goToDetail = (id) => {

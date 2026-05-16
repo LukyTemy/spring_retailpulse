@@ -29,8 +29,16 @@ public class ProductController {
   @GetMapping(value = "", produces = "application/json")
   @Operation(summary = "List products")
   @ApiResponses({@ApiResponse(responseCode = "200", description = "Products listed")})
-  public ArrayResponse<ProductResponse> getProducts() {
-    return ArrayResponse.of(productService.getAllProducts(), productMapper::toResponse);
+  public ArrayResponse<ProductResponse> getProducts(
+      @RequestParam(defaultValue = "1") int page,
+      @RequestParam(required = false) String search,
+      @RequestParam(defaultValue = "productId") String sort,
+      @RequestParam(defaultValue = "asc") String direction) {
+    int normalizedPage = productService.normalizePage(page);
+    return ArrayResponse.of(
+        productService.getProducts(normalizedPage, search, sort, direction),
+        productMapper::toResponse,
+        normalizedPage);
   }
 
   @GetMapping(value = "/{id}", produces = "application/json")

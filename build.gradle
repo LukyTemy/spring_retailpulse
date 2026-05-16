@@ -75,6 +75,7 @@ dependencies {
 	testImplementation 'io.rest-assured:rest-assured'
 	testImplementation 'io.rest-assured:spring-mock-mvc'
 	testImplementation 'org.junit.jupiter:junit-jupiter-engine'
+	testImplementation 'org.junit.platform:junit-platform-suite'
 
 	//OpenCSV for importing data
 	implementation 'com.opencsv:opencsv:5.9'
@@ -92,4 +93,13 @@ tasks.named('test') {
 tasks.register('annotationCheck', Test) {
     useJUnitPlatform()
     include '**/AnnotationStructureTest.class'
+}
+
+tasks.register('runAllTests', Test) {
+    useJUnitPlatform()
+    include '**/AllTestsSuite.class'
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        showStandardStreams = false
+    }
 }

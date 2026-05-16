@@ -2,18 +2,22 @@
 POST http://localhost:8091/realms/EA/protocol/openid-connect/token
 Content-Type: application/x-www-form-urlencoded
 
-username=admin &
-password=123 &
-grant_type=password &
-client_id=web-app
+username=admin-test&
+password=123&
+grant_type=password&
+client_id=ea-client
 
-### Login on Keycloak as user officer1
+> {% client.global.set("adminToken", response.body.access_token); %}
+
+### Login on Keycloak as officer
 POST http://localhost:8091/realms/EA/protocol/openid-connect/token
 Content-Type: application/x-www-form-urlencoded
 
-username=officer1 &
-password=123 &
-grant_type=password &
-client_id=web-app
+username=officer-test&
+password=123&
+grant_type=password&
+client_id=ea-client
+
+> {% client.global.set("officerToken", response.body.access_token); %}
 
 

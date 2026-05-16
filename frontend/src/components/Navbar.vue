@@ -95,7 +95,7 @@ const navLinks = [
 ]
 
 const isAdmin = computed(() => {
-  return user.value.roles.includes('admin') || hasRole('admin')
+  return user.value.roles.includes('SUPERADMIN') || hasRole('SUPERADMIN')
 })
 
 const isActive = (path) => {

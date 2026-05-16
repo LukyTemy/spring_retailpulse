@@ -32,6 +32,22 @@
         <label class="block text-muted text-xs font-bold uppercase tracking-wider mb-2">End Date</label>
         <input type="date" v-model="filters.endDate" class="w-full bg-surface-dark border border-hairline rounded-md h-[48px] px-4 text-on-dark focus:border-primary outline-none text-sm">
       </div>
+      <div class="flex gap-3 w-full sm:w-auto">
+        <button
+          @click="applyFilters"
+          :disabled="isLoading"
+          class="flex-1 sm:flex-none h-[48px] px-6 bg-primary text-on-primary rounded-md font-black text-xs uppercase tracking-widest hover:bg-primary-active transition-colors disabled:opacity-50"
+        >
+          Apply Filter
+        </button>
+        <button
+          @click="removeFilters"
+          :disabled="isLoading || !hasActiveFilters"
+          class="flex-1 sm:flex-none h-[48px] px-6 bg-surface-dark text-on-dark border border-hairline rounded-md font-black text-xs uppercase tracking-widest hover:border-error hover:text-error transition-colors disabled:opacity-40"
+        >
+          Remove Filter
+        </button>
+      </div>
     </div>
 
     <div v-if="isLoading" class="space-y-8">
@@ -138,7 +154,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '../api'
 
@@ -191,6 +207,21 @@ const categoryOptions = ref({
   xaxis: { categories: [] },
   tooltip: { theme: 'dark' }
 })
+
+const hasActiveFilters = computed(() =>
+  !!filters.value.region || !!filters.value.startDate || !!filters.value.endDate
+)
+
+const applyFilters = () => {
+  fetchData()
+}
+
+const removeFilters = () => {
+  filters.value.region = ''
+  filters.value.startDate = ''
+  filters.value.endDate = ''
+  fetchData()
+}
 
 const fetchRegions = async () => {
   try {

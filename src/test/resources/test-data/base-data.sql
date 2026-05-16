@@ -1,3 +1,6 @@
+INSERT INTO users (username, email, password_hash, role) VALUES ('admin-test', 'admin-test@example.com', 'hash', 'SUPERADMIN');
+INSERT INTO users (username, email, password_hash, role) VALUES ('officer-test', 'officer-test@example.com', 'hash', 'OFFICER');
+
 INSERT INTO customer (customer_id, age, gender, region) VALUES ('C1', 30, 'Female', 'Central');
 INSERT INTO customer (customer_id, age, gender, region) VALUES ('C2', 45, 'Male', 'East');
 

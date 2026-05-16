@@ -1,2 +1,71 @@
-### Get statistics
-GET http://localhost:8090/statistics
+@host = http://localhost:8080
+@token = {{adminToken}}
+
+### ANALYTICS
+
+### Get all regions - unauthorized
+GET {{host}}/analytics/regions
+
+### Get all regions
+GET http://localhost:8080/analytics/regions
+Authorization: Bearer {{token}}
+
+### Regional Profitability - Central
+GET {{host}}/analytics/profit/Central
+Authorization: Bearer {{token}}
+
+### Regional Profitability - West
+GET {{host}}/analytics/profit/West
+Authorization: Bearer {{token}}
+
+### Regional Profitability - West, date range
+GET {{host}}/analytics/profit/West?startDate=2024-01-01&endDate=2024-12-31
+Authorization: Bearer {{token}}
+
+### Top Customers
+GET {{host}}/analytics/top-customers
+Authorization: Bearer {{token}}
+
+### Top Customers - filtered
+GET {{host}}/analytics/top-customers?region=West&startDate=2024-01-01&endDate=2025-12-31
+Authorization: Bearer {{token}}
+
+### Category Performance
+GET {{host}}/analytics/category-performance
+Authorization: Bearer {{token}}
+
+### Category Performance - filtered
+GET {{host}}/analytics/category-performance?region=West
+Authorization: Bearer {{token}}
+
+### Delivery Report
+GET {{host}}/analytics/delivery-report
+Authorization: Bearer {{token}}
+
+### Delivery Report - filtered
+GET {{host}}/analytics/delivery-report?region=West
+Authorization: Bearer {{token}}
+
+### Risk Assessment
+GET {{host}}/analytics/risk-assessment
+Authorization: Bearer {{token}}
+
+### Risk Assessment - filtered
+GET {{host}}/analytics/risk-assessment?region=West
+Authorization: Bearer {{token}}
+
+### Customer CLV
+GET {{host}}/analytics/clv/C17270
+Authorization: Bearer {{token}}
+
+### Customer CLV - not found
+GET {{host}}/analytics/clv/UNKNOWN
+Authorization: Bearer {{token}}
+
+### Seasonal Trends
+GET {{host}}/analytics/seasonal-trends
+Authorization: Bearer {{token}}
+
+### Seasonal Trends - filtered
+GET {{host}}/analytics/seasonal-trends?region=West&startDate=2024-01-01&endDate=2025-12-31
+Authorization: Bearer {{token}}
