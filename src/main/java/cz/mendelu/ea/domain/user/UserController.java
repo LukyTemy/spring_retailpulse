@@ -1,14 +1,19 @@
 package cz.mendelu.ea.domain.user;
 
+import cz.mendelu.ea.config.RateLimitingService;
 import cz.mendelu.ea.utils.exceptions.NotFoundException;
+import cz.mendelu.ea.utils.exceptions.RateLimitException;
 import cz.mendelu.ea.utils.response.ArrayResponse;
 import cz.mendelu.ea.utils.response.ObjectResponse;
+import io.github.bucket4j.Bucket;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -20,10 +25,13 @@ public class UserController {
 
   private final UserService userService;
   private final UserMapper userMapper;
+  private final RateLimitingService rateLimitingService;
 
-  public UserController(UserService userService, UserMapper userMapper) {
+  public UserController(
+      UserService userService, UserMapper userMapper, RateLimitingService rateLimitingService) {
     this.userService = userService;
     this.userMapper = userMapper;
+    this.rateLimitingService = rateLimitingService;
   }
 
   @GetMapping(value = "", produces = "application/json")
@@ -33,7 +41,13 @@ public class UserController {
       @RequestParam(defaultValue = "1") int page,
       @RequestParam(required = false) String search,
       @RequestParam(defaultValue = "id") String sort,
-      @RequestParam(defaultValue = "asc") String direction) {
+      @RequestParam(defaultValue = "asc") String direction,
+      @AuthenticationPrincipal Jwt jwt) {
+    Bucket bucket = rateLimitingService.resolveBucket(jwt);
+    if (!bucket.tryConsume(1)) {
+      throw new RateLimitException();
+    }
+
     int normalizedPage = userService.normalizePage(page);
     return ArrayResponse.of(
         userService.getUsers(normalizedPage, search, sort, direction),
@@ -47,7 +61,13 @@ public class UserController {
     @ApiResponse(responseCode = "200", description = "User found"),
     @ApiResponse(responseCode = "404", description = "User not found")
   })
-  public ObjectResponse<UserResponse> getUser(@PathVariable Long id) {
+  public ObjectResponse<UserResponse> getUser(
+      @PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
+    Bucket bucket = rateLimitingService.resolveBucket(jwt);
+    if (!bucket.tryConsume(1)) {
+      throw new RateLimitException();
+    }
+
     User user = userService.getUser(id).orElseThrow(NotFoundException::new);
     return ObjectResponse.of(user, userMapper::toResponse);
   }
@@ -61,7 +81,13 @@ public class UserController {
     @ApiResponse(responseCode = "401", description = "Unauthorized"),
     @ApiResponse(responseCode = "403", description = "Forbidden")
   })
-  public ObjectResponse<UserResponse> createUser(@RequestBody @Valid UserRequest request) {
+  public ObjectResponse<UserResponse> createUser(
+      @RequestBody @Valid UserRequest request, @AuthenticationPrincipal Jwt jwt) {
+    Bucket bucket = rateLimitingService.resolveBucket(jwt);
+    if (!bucket.tryConsume(1)) {
+      throw new RateLimitException();
+    }
+
     User user = userMapper.toEntity(request);
     userService.createUser(user);
     return ObjectResponse.of(user, userMapper::toResponse);
@@ -78,7 +104,14 @@ public class UserController {
     @ApiResponse(responseCode = "404", description = "User not found")
   })
   public ObjectResponse<UserResponse> updateUser(
-      @PathVariable Long id, @RequestBody @Valid UserRequest request) {
+      @PathVariable Long id,
+      @RequestBody @Valid UserRequest request,
+      @AuthenticationPrincipal Jwt jwt) {
+    Bucket bucket = rateLimitingService.resolveBucket(jwt);
+    if (!bucket.tryConsume(1)) {
+      throw new RateLimitException();
+    }
+
     User user = userService.getUser(id).orElseThrow(NotFoundException::new);
     userMapper.updateEntityFromRequest(request, user);
     userService.updateUser(id, user);
@@ -94,7 +127,12 @@ public class UserController {
     @ApiResponse(responseCode = "403", description = "Forbidden"),
     @ApiResponse(responseCode = "404", description = "User not found")
   })
-  public void deleteUser(@PathVariable Long id) {
+  public void deleteUser(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
+    Bucket bucket = rateLimitingService.resolveBucket(jwt);
+    if (!bucket.tryConsume(1)) {
+      throw new RateLimitException();
+    }
+
     userService.deleteUser(id);
   }
 }
