@@ -14,7 +14,7 @@ public class RateLimitingService {
 
   private PrincipalFactory principalFactory;
 
-  private final Bucket freeBucket = createBucket(PricingPlan.FREE);
+  private final Bucket freeBucket = createBucket(PricingPlan.BASIC);
   private final Map<String, Bucket> userBuckets = new ConcurrentHashMap<>();
 
   public RateLimitingService(PrincipalFactory principalFactory) {
