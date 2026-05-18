@@ -100,7 +100,8 @@ Dokumentace poskytována přes Swagger/OpenAPI na adrese `/swagger-ui.html`.
 
 ### 📊 Výsledky testování pomocí JMeter
 
-Pomocí programu JMeter byly otestovány dvě důležité funkcionality tohoto projektu: Cache a Rate Limit 
+Pomocí programu JMeter byly otestovány dvě důležité funkcionality tohoto projektu: Cache a Rate Limit
+
 1. **Ověření aplikační cache (`/products`, `/orders` , `/customers`):**   
    <img src="jmeter/cache_graph.png" alt="Zátěžové testy - Ověření Cache" width="900">
 
