@@ -1,14 +1,19 @@
 package cz.mendelu.ea.domain.customer;
 
+import cz.mendelu.ea.config.RateLimitingService;
 import cz.mendelu.ea.utils.exceptions.NotFoundException;
+import cz.mendelu.ea.utils.exceptions.RateLimitException;
 import cz.mendelu.ea.utils.response.ArrayResponse;
 import cz.mendelu.ea.utils.response.ObjectResponse;
+import io.github.bucket4j.Bucket;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -20,10 +25,15 @@ public class CustomerController {
 
   private final CustomerService customerService;
   private final CustomerMapper customerMapper;
+  private final RateLimitingService rateLimitingService;
 
-  public CustomerController(CustomerService customerService, CustomerMapper customerMapper) {
+  public CustomerController(
+      CustomerService customerService,
+      CustomerMapper customerMapper,
+      RateLimitingService rateLimitingService) {
     this.customerService = customerService;
     this.customerMapper = customerMapper;
+    this.rateLimitingService = rateLimitingService;
   }
 
   @GetMapping(value = "", produces = "application/json")
@@ -33,7 +43,13 @@ public class CustomerController {
       @RequestParam(defaultValue = "1") int page,
       @RequestParam(required = false) String search,
       @RequestParam(defaultValue = "customerId") String sort,
-      @RequestParam(defaultValue = "asc") String direction) {
+      @RequestParam(defaultValue = "asc") String direction,
+      @AuthenticationPrincipal Jwt jwt) {
+    Bucket bucket = rateLimitingService.resolveBucket(jwt);
+    if (!bucket.tryConsume(1)) {
+      throw new RateLimitException();
+    }
+
     int normalizedPage = customerService.normalizePage(page);
     return ArrayResponse.of(
         customerService.getCustomers(normalizedPage, search, sort, direction),
@@ -47,7 +63,13 @@ public class CustomerController {
     @ApiResponse(responseCode = "200", description = "Customer found"),
     @ApiResponse(responseCode = "404", description = "Customer not found")
   })
-  public ObjectResponse<CustomerResponse> getCustomer(@PathVariable String id) {
+  public ObjectResponse<CustomerResponse> getCustomer(
+      @PathVariable String id, @AuthenticationPrincipal Jwt jwt) {
+    Bucket bucket = rateLimitingService.resolveBucket(jwt);
+    if (!bucket.tryConsume(1)) {
+      throw new RateLimitException();
+    }
+
     Customer customer = customerService.getCustomer(id).orElseThrow(NotFoundException::new);
     return ObjectResponse.of(customer, customerMapper::toResponse);
   }
@@ -60,7 +82,14 @@ public class CustomerController {
     @ApiResponse(responseCode = "400", description = "Validation error")
   })
   public ObjectResponse<CustomerResponse> createCustomer(
-      @PathVariable String id, @RequestBody @Valid CustomerRequest request) {
+      @PathVariable String id,
+      @RequestBody @Valid CustomerRequest request,
+      @AuthenticationPrincipal Jwt jwt) {
+    Bucket bucket = rateLimitingService.resolveBucket(jwt);
+    if (!bucket.tryConsume(1)) {
+      throw new RateLimitException();
+    }
+
     Customer customer = customerMapper.toEntity(request);
     customer.setCustomerId(id);
     customerService.createCustomer(customer);
@@ -76,7 +105,14 @@ public class CustomerController {
     @ApiResponse(responseCode = "404", description = "Customer not found")
   })
   public ObjectResponse<CustomerResponse> updateCustomer(
-      @PathVariable String id, @RequestBody @Valid CustomerRequest request) {
+      @PathVariable String id,
+      @RequestBody @Valid CustomerRequest request,
+      @AuthenticationPrincipal Jwt jwt) {
+    Bucket bucket = rateLimitingService.resolveBucket(jwt);
+    if (!bucket.tryConsume(1)) {
+      throw new RateLimitException();
+    }
+
     Customer customer = customerService.getCustomer(id).orElseThrow(NotFoundException::new);
     customerMapper.updateEntityFromRequest(request, customer);
     customerService.updateCustomer(id, customer);
@@ -90,7 +126,12 @@ public class CustomerController {
     @ApiResponse(responseCode = "204", description = "Customer deleted"),
     @ApiResponse(responseCode = "404", description = "Customer not found")
   })
-  public void deleteCustomer(@PathVariable String id) {
+  public void deleteCustomer(@PathVariable String id, @AuthenticationPrincipal Jwt jwt) {
+    Bucket bucket = rateLimitingService.resolveBucket(jwt);
+    if (!bucket.tryConsume(1)) {
+      throw new RateLimitException();
+    }
+
     customerService.deleteCustomer(id);
   }
 }

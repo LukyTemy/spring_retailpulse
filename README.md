@@ -96,7 +96,18 @@ Dokumentace poskytována přes Swagger/OpenAPI na adrese `/swagger-ui.html`.
 * **Testování:**
     * **Unit:** JUnit 5 pro všech 7 výpočtů v Javě.
     * **Integration:** RestAssured testy pro všech 17+ endpointů.
-    * **Performance:** JMeter nebo k6 testy pro simulaci zátěže.
+    * **Performance:** JMeter testy pro simulaci zátěže, validaci aplikační cache a ověření funkčnosti rate-limitingu.
+
+### 📊 Výsledky testování pomocí JMeter
+
+Pomocí programu JMeter byly otestovány dvě důležité funkcionality tohoto projektu: Cache a Rate Limit
+
+1. **Ověření aplikační cache (`/products`, `/orders` , `/customers`):**   
+   <img src="jmeter/cache_graph.png" alt="Zátěžové testy - Ověření Cache" width="900">
+
+2. **Ověření funkčnosti Rate Limit (`/customers`):**
+   
+   ![Zátěžové testy - Ověření Rate Limiting](jmeter/rate_limit.png)
 
 ---
 

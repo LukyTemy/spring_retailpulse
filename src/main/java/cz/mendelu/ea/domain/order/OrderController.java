@@ -1,16 +1,21 @@
 package cz.mendelu.ea.domain.order;
 
+import cz.mendelu.ea.config.RateLimitingService;
 import cz.mendelu.ea.domain.customer.CustomerRepository;
 import cz.mendelu.ea.domain.product.ProductRepository;
 import cz.mendelu.ea.utils.exceptions.NotFoundException;
+import cz.mendelu.ea.utils.exceptions.RateLimitException;
 import cz.mendelu.ea.utils.response.ArrayResponse;
 import cz.mendelu.ea.utils.response.ObjectResponse;
+import io.github.bucket4j.Bucket;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -24,16 +29,19 @@ public class OrderController {
   private final OrderMapper orderMapper;
   private final CustomerRepository customerRepository;
   private final ProductRepository productRepository;
+  private final RateLimitingService rateLimitingService;
 
   public OrderController(
       OrderService orderService,
       OrderMapper orderMapper,
       CustomerRepository customerRepository,
-      ProductRepository productRepository) {
+      ProductRepository productRepository,
+      RateLimitingService rateLimitingService) {
     this.orderService = orderService;
     this.orderMapper = orderMapper;
     this.customerRepository = customerRepository;
     this.productRepository = productRepository;
+    this.rateLimitingService = rateLimitingService;
   }
 
   @GetMapping(value = "", produces = "application/json")
@@ -43,7 +51,13 @@ public class OrderController {
       @RequestParam(defaultValue = "1") int page,
       @RequestParam(required = false) String search,
       @RequestParam(defaultValue = "orderId") String sort,
-      @RequestParam(defaultValue = "asc") String direction) {
+      @RequestParam(defaultValue = "asc") String direction,
+      @AuthenticationPrincipal Jwt jwt) {
+    Bucket bucket = rateLimitingService.resolveBucket(jwt);
+    if (!bucket.tryConsume(1)) {
+      throw new RateLimitException();
+    }
+
     int normalizedPage = orderService.normalizePage(page);
     return ArrayResponse.of(
         orderService.getOrders(normalizedPage, search, sort, direction),
@@ -57,7 +71,13 @@ public class OrderController {
     @ApiResponse(responseCode = "200", description = "Order found"),
     @ApiResponse(responseCode = "404", description = "Order not found")
   })
-  public ObjectResponse<OrderResponse> getOrder(@PathVariable String id) {
+  public ObjectResponse<OrderResponse> getOrder(
+      @PathVariable String id, @AuthenticationPrincipal Jwt jwt) {
+    Bucket bucket = rateLimitingService.resolveBucket(jwt);
+    if (!bucket.tryConsume(1)) {
+      throw new RateLimitException();
+    }
+
     Order order = orderService.getOrder(id).orElseThrow(NotFoundException::new);
     return ObjectResponse.of(order, orderMapper::toResponse);
   }
@@ -69,7 +89,13 @@ public class OrderController {
     @ApiResponse(responseCode = "202", description = "Order marked as returned"),
     @ApiResponse(responseCode = "404", description = "Order not found")
   })
-  public ObjectResponse<OrderResponse> returnOrder(@PathVariable String id) {
+  public ObjectResponse<OrderResponse> returnOrder(
+      @PathVariable String id, @AuthenticationPrincipal Jwt jwt) {
+    Bucket bucket = rateLimitingService.resolveBucket(jwt);
+    if (!bucket.tryConsume(1)) {
+      throw new RateLimitException();
+    }
+
     Order order = orderService.markAsReturned(id);
     return ObjectResponse.of(order, orderMapper::toResponse);
   }
@@ -81,7 +107,13 @@ public class OrderController {
     @ApiResponse(responseCode = "202", description = "Order cancelled"),
     @ApiResponse(responseCode = "404", description = "Order not found")
   })
-  public ObjectResponse<OrderResponse> cancelOrder(@PathVariable String id) {
+  public ObjectResponse<OrderResponse> cancelOrder(
+      @PathVariable String id, @AuthenticationPrincipal Jwt jwt) {
+    Bucket bucket = rateLimitingService.resolveBucket(jwt);
+    if (!bucket.tryConsume(1)) {
+      throw new RateLimitException();
+    }
+
     Order order = orderService.cancelOrder(id);
     return ObjectResponse.of(order, orderMapper::toResponse);
   }
@@ -95,7 +127,14 @@ public class OrderController {
     @ApiResponse(responseCode = "404", description = "Referenced entity not found")
   })
   public ObjectResponse<OrderResponse> createOrder(
-      @PathVariable String id, @RequestBody @Valid OrderRequest request) {
+      @PathVariable String id,
+      @RequestBody @Valid OrderRequest request,
+      @AuthenticationPrincipal Jwt jwt) {
+    Bucket bucket = rateLimitingService.resolveBucket(jwt);
+    if (!bucket.tryConsume(1)) {
+      throw new RateLimitException();
+    }
+
     Order order = orderMapper.toEntity(request, customerRepository, productRepository);
     order.setOrderId(id);
     orderService.createOrder(order);
@@ -111,7 +150,14 @@ public class OrderController {
     @ApiResponse(responseCode = "404", description = "Order or referenced entity not found")
   })
   public ObjectResponse<OrderResponse> updateOrder(
-      @PathVariable String id, @RequestBody @Valid OrderRequest request) {
+      @PathVariable String id,
+      @RequestBody @Valid OrderRequest request,
+      @AuthenticationPrincipal Jwt jwt) {
+    Bucket bucket = rateLimitingService.resolveBucket(jwt);
+    if (!bucket.tryConsume(1)) {
+      throw new RateLimitException();
+    }
+
     Order order = orderService.getOrder(id).orElseThrow(NotFoundException::new);
     orderMapper.updateEntityFromRequest(request, order, customerRepository, productRepository);
     orderService.updateOrder(id, order);
@@ -125,7 +171,12 @@ public class OrderController {
     @ApiResponse(responseCode = "204", description = "Order deleted"),
     @ApiResponse(responseCode = "404", description = "Order not found")
   })
-  public void deleteOrder(@PathVariable String id) {
+  public void deleteOrder(@PathVariable String id, @AuthenticationPrincipal Jwt jwt) {
+    Bucket bucket = rateLimitingService.resolveBucket(jwt);
+    if (!bucket.tryConsume(1)) {
+      throw new RateLimitException();
+    }
+
     orderService.deleteOrder(id);
   }
 }

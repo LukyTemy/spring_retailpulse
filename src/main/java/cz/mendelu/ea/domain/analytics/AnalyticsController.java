@@ -1,5 +1,7 @@
 package cz.mendelu.ea.domain.analytics;
 
+import cz.mendelu.ea.config.RateLimitingService;
+import cz.mendelu.ea.utils.exceptions.RateLimitException;
 import cz.mendelu.ea.utils.response.ArrayResponse;
 import cz.mendelu.ea.utils.response.ObjectResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -9,6 +11,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import java.time.LocalDate;
 import java.util.List;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -23,15 +27,21 @@ import org.springframework.web.bind.annotation.RestController;
 public class AnalyticsController {
 
   private final AnalyticsService analyticsService;
+  private final RateLimitingService rateLimitingService;
 
-  public AnalyticsController(AnalyticsService analyticsService) {
+  public AnalyticsController(
+      AnalyticsService analyticsService, RateLimitingService rateLimitingService) {
     this.analyticsService = analyticsService;
+    this.rateLimitingService = rateLimitingService;
   }
 
   @GetMapping(value = "/regions", produces = "application/json")
   @Operation(summary = "Get available regions")
   @ApiResponses({@ApiResponse(responseCode = "200", description = "Regions listed")})
-  public ArrayResponse<String> getRegions() {
+  public ArrayResponse<String> getRegions(@AuthenticationPrincipal Jwt jwt) {
+    if (!rateLimitingService.tryConsumeAnalytics(jwt, "regions")) {
+      throw new RateLimitException();
+    }
     return ArrayResponse.of(analyticsService.getAvailableRegions(), response -> response);
   }
 
@@ -43,7 +53,11 @@ public class AnalyticsController {
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
           LocalDate startDate,
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-          LocalDate endDate) {
+          LocalDate endDate,
+      @AuthenticationPrincipal Jwt jwt) {
+    if (!rateLimitingService.tryConsumeAnalytics(jwt, "profit-" + region)) {
+      throw new RateLimitException();
+    }
     return ObjectResponse.of(
         analyticsService.calculateRegionalProfitability(region, startDate, endDate),
         response -> response);
@@ -57,7 +71,11 @@ public class AnalyticsController {
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
           LocalDate startDate,
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-          LocalDate endDate) {
+          LocalDate endDate,
+      @AuthenticationPrincipal Jwt jwt) {
+    if (!rateLimitingService.tryConsumeAnalytics(jwt, "top-customers")) {
+      throw new RateLimitException();
+    }
     List<CustomerTierResponse> responses =
         analyticsService.getTopCustomers(region, startDate, endDate);
     return ArrayResponse.of(responses, response -> response);
@@ -71,7 +89,11 @@ public class AnalyticsController {
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
           LocalDate startDate,
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-          LocalDate endDate) {
+          LocalDate endDate,
+      @AuthenticationPrincipal Jwt jwt) {
+    if (!rateLimitingService.tryConsumeAnalytics(jwt, "category-performance")) {
+      throw new RateLimitException();
+    }
     List<CategoryPerformanceResponse> responses =
         analyticsService.getCategoryPerformance(region, startDate, endDate);
     return ArrayResponse.of(responses, response -> response);
@@ -85,7 +107,11 @@ public class AnalyticsController {
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
           LocalDate startDate,
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-          LocalDate endDate) {
+          LocalDate endDate,
+      @AuthenticationPrincipal Jwt jwt) {
+    if (!rateLimitingService.tryConsumeAnalytics(jwt, "delivery-report")) {
+      throw new RateLimitException();
+    }
     List<DeliveryReportResponse> responses =
         analyticsService.getDeliveryReport(region, startDate, endDate);
     return ArrayResponse.of(responses, response -> response);
@@ -99,7 +125,11 @@ public class AnalyticsController {
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
           LocalDate startDate,
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-          LocalDate endDate) {
+          LocalDate endDate,
+      @AuthenticationPrincipal Jwt jwt) {
+    if (!rateLimitingService.tryConsumeAnalytics(jwt, "risk-assessment")) {
+      throw new RateLimitException();
+    }
     List<RiskAssessmentResponse> responses =
         analyticsService.getRiskAssessment(region, startDate, endDate);
     return ArrayResponse.of(responses, response -> response);
@@ -111,7 +141,11 @@ public class AnalyticsController {
     @ApiResponse(responseCode = "200", description = "CLV calculated"),
     @ApiResponse(responseCode = "404", description = "Customer data not found")
   })
-  public ObjectResponse<CustomerClvResponse> getCustomerClv(@PathVariable String customerId) {
+  public ObjectResponse<CustomerClvResponse> getCustomerClv(
+      @PathVariable String customerId, @AuthenticationPrincipal Jwt jwt) {
+    if (!rateLimitingService.tryConsumeAnalytics(jwt, "clv-" + customerId)) {
+      throw new RateLimitException();
+    }
     return ObjectResponse.of(analyticsService.getCustomerClv(customerId), response -> response);
   }
 
@@ -123,7 +157,11 @@ public class AnalyticsController {
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
           LocalDate startDate,
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-          LocalDate endDate) {
+          LocalDate endDate,
+      @AuthenticationPrincipal Jwt jwt) {
+    if (!rateLimitingService.tryConsumeAnalytics(jwt, "seasonal-trends")) {
+      throw new RateLimitException();
+    }
     List<SeasonalTrendResponse> responses =
         analyticsService.getSeasonalTrends(region, startDate, endDate);
     return ArrayResponse.of(responses, response -> response);
