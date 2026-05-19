@@ -1,7 +1,10 @@
 package cz.mendelu.ea.domain.order;
 
+import cz.mendelu.ea.domain.orderitem.OrderItemResponse;
+import cz.mendelu.ea.domain.shippingdetail.ShippingDetailResponse;
 import jakarta.validation.constraints.NotNull;
 import java.time.LocalDate;
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -24,4 +27,7 @@ public class OrderResponse {
   @NotNull private Double totalAmount;
   @NotNull private Double shippingCost;
   @NotNull private Double profitMargin;
+
+  private List<OrderItemResponse> orderItems;
+  private ShippingDetailResponse shippingDetail;
 }

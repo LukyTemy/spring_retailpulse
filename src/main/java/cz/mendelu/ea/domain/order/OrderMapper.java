@@ -2,8 +2,10 @@ package cz.mendelu.ea.domain.order;
 
 import cz.mendelu.ea.domain.customer.Customer;
 import cz.mendelu.ea.domain.customer.CustomerRepository;
+import cz.mendelu.ea.domain.orderitem.OrderItemMapper;
 import cz.mendelu.ea.domain.product.Product;
 import cz.mendelu.ea.domain.product.ProductRepository;
+import cz.mendelu.ea.domain.shippingdetail.ShippingDetailMapper;
 import cz.mendelu.ea.utils.exceptions.NotFoundException;
 import java.util.List;
 import org.mapstruct.Context;
@@ -12,7 +14,9 @@ import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
 import org.mapstruct.Named;
 
-@Mapper(componentModel = "spring")
+@Mapper(
+    componentModel = "spring",
+    uses = {OrderItemMapper.class, ShippingDetailMapper.class})
 public interface OrderMapper {
 
   @Mapping(target = "orderId", ignore = true)
@@ -38,6 +42,8 @@ public interface OrderMapper {
 
   @Mapping(target = "customerId", source = "customer.customerId")
   @Mapping(target = "productId", source = "product.productId")
+  @Mapping(target = "orderItems", source = "orderItems")
+  @Mapping(target = "shippingDetail", source = "shippingDetail")
   OrderResponse toResponse(Order order);
 
   List<OrderResponse> toResponseList(List<Order> orders);
