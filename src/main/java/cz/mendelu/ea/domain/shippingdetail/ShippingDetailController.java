@@ -5,6 +5,9 @@ import cz.mendelu.ea.utils.exceptions.NotFoundException;
 import cz.mendelu.ea.utils.response.ArrayResponse;
 import cz.mendelu.ea.utils.response.ObjectResponse;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -34,7 +37,15 @@ public class ShippingDetailController {
 
   @GetMapping(value = "", produces = "application/json")
   @Operation(summary = "List shipping details")
-  @ApiResponses({@ApiResponse(responseCode = "200", description = "Shipping details listed")})
+  @ApiResponses({
+    @ApiResponse(
+        responseCode = "200",
+        description = "Shipping details listed",
+        content =
+            @Content(
+                array =
+                    @ArraySchema(schema = @Schema(implementation = ShippingDetailResponse.class))))
+  })
   public ArrayResponse<ShippingDetailResponse> getShippingDetails(
       @RequestParam(defaultValue = "1") int page,
       @RequestParam(required = false) String search,
@@ -50,8 +61,17 @@ public class ShippingDetailController {
   @GetMapping(value = "/{id}", produces = "application/json")
   @Operation(summary = "Get shipping detail by id")
   @ApiResponses({
-    @ApiResponse(responseCode = "200", description = "Shipping detail found"),
-    @ApiResponse(responseCode = "404", description = "Shipping detail not found")
+    @ApiResponse(
+        responseCode = "200",
+        description = "Shipping detail found",
+        content = @Content(schema = @Schema(implementation = ShippingDetailResponse.class))),
+    @ApiResponse(
+        responseCode = "404",
+        description = "Shipping detail not found",
+        content =
+            @Content(
+                schema =
+                    @Schema(implementation = cz.mendelu.ea.utils.response.ErrorResponse.class)))
   })
   public ObjectResponse<ShippingDetailResponse> getShippingDetail(@PathVariable Long id) {
     ShippingDetail shippingDetail =
@@ -62,8 +82,17 @@ public class ShippingDetailController {
   @GetMapping(value = "/order/{orderId}", produces = "application/json")
   @Operation(summary = "Get shipping detail by order id")
   @ApiResponses({
-    @ApiResponse(responseCode = "200", description = "Shipping detail found"),
-    @ApiResponse(responseCode = "404", description = "Shipping detail not found")
+    @ApiResponse(
+        responseCode = "200",
+        description = "Shipping detail found",
+        content = @Content(schema = @Schema(implementation = ShippingDetailResponse.class))),
+    @ApiResponse(
+        responseCode = "404",
+        description = "Shipping detail not found",
+        content =
+            @Content(
+                schema =
+                    @Schema(implementation = cz.mendelu.ea.utils.response.ErrorResponse.class)))
   })
   public ObjectResponse<ShippingDetailResponse> getShippingDetailByOrderId(
       @PathVariable String orderId) {
@@ -78,10 +107,29 @@ public class ShippingDetailController {
   @ResponseStatus(HttpStatus.CREATED)
   @Operation(summary = "Create shipping detail")
   @ApiResponses({
-    @ApiResponse(responseCode = "201", description = "Shipping detail created"),
-    @ApiResponse(responseCode = "400", description = "Validation error"),
-    @ApiResponse(responseCode = "404", description = "Referenced order not found")
+    @ApiResponse(
+        responseCode = "201",
+        description = "Shipping detail created",
+        content = @Content(schema = @Schema(implementation = ShippingDetailResponse.class))),
+    @ApiResponse(
+        responseCode = "400",
+        description = "Validation error",
+        content =
+            @Content(
+                schema =
+                    @Schema(implementation = cz.mendelu.ea.utils.response.ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "404",
+        description = "Referenced order not found",
+        content =
+            @Content(
+                schema =
+                    @Schema(implementation = cz.mendelu.ea.utils.response.ErrorResponse.class)))
   })
+  @io.swagger.v3.oas.annotations.parameters.RequestBody(
+      description = "Shipping detail create payload",
+      required = true,
+      content = @Content(schema = @Schema(implementation = ShippingDetailRequest.class)))
   public ObjectResponse<ShippingDetailResponse> createShippingDetail(
       @RequestBody @Valid ShippingDetailRequest request) {
     ShippingDetail shippingDetail = shippingDetailMapper.toEntity(request, orderRepository);
@@ -93,10 +141,29 @@ public class ShippingDetailController {
   @ResponseStatus(HttpStatus.ACCEPTED)
   @Operation(summary = "Update shipping detail")
   @ApiResponses({
-    @ApiResponse(responseCode = "202", description = "Shipping detail updated"),
-    @ApiResponse(responseCode = "400", description = "Validation error"),
-    @ApiResponse(responseCode = "404", description = "Shipping detail or order not found")
+    @ApiResponse(
+        responseCode = "202",
+        description = "Shipping detail updated",
+        content = @Content(schema = @Schema(implementation = ShippingDetailResponse.class))),
+    @ApiResponse(
+        responseCode = "400",
+        description = "Validation error",
+        content =
+            @Content(
+                schema =
+                    @Schema(implementation = cz.mendelu.ea.utils.response.ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "404",
+        description = "Shipping detail or order not found",
+        content =
+            @Content(
+                schema =
+                    @Schema(implementation = cz.mendelu.ea.utils.response.ErrorResponse.class)))
   })
+  @io.swagger.v3.oas.annotations.parameters.RequestBody(
+      description = "Shipping detail update payload",
+      required = true,
+      content = @Content(schema = @Schema(implementation = ShippingDetailRequest.class)))
   public ObjectResponse<ShippingDetailResponse> updateShippingDetail(
       @PathVariable Long id, @RequestBody @Valid ShippingDetailRequest request) {
     ShippingDetail shippingDetail =

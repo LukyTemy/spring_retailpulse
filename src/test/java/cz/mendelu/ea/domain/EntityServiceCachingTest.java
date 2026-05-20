@@ -70,7 +70,7 @@ class EntityServiceCachingTest {
   void customerListAndDetailRequestsAreCached() {
     Customer customer = customer("C1");
     when(customerRepository.findAll()).thenReturn(List.of(customer));
-    when(customerRepository.findById("C1")).thenReturn(Optional.of(customer));
+    when(customerRepository.findDetailedById("C1")).thenReturn(Optional.of(customer));
 
     assertThat(customerService.getCustomers(1, null, "customerId", "asc"))
         .containsExactly(customer);
@@ -80,7 +80,7 @@ class EntityServiceCachingTest {
     assertThat(customerService.getCustomer("C1")).contains(customer);
 
     verify(customerRepository, times(1)).findAll();
-    verify(customerRepository, times(1)).findById("C1");
+    verify(customerRepository, times(1)).findDetailedById("C1");
   }
 
   @Test

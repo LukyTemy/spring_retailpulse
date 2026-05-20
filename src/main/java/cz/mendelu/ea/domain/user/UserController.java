@@ -7,6 +7,9 @@ import cz.mendelu.ea.utils.response.ArrayResponse;
 import cz.mendelu.ea.utils.response.ObjectResponse;
 import io.github.bucket4j.Bucket;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -36,7 +39,13 @@ public class UserController {
 
   @GetMapping(value = "", produces = "application/json")
   @Operation(summary = "List users")
-  @ApiResponses({@ApiResponse(responseCode = "200", description = "Users listed")})
+  @ApiResponses({
+    @ApiResponse(
+        responseCode = "200",
+        description = "Users listed",
+        content =
+            @Content(array = @ArraySchema(schema = @Schema(implementation = UserResponse.class))))
+  })
   public ArrayResponse<UserResponse> getUsers(
       @RequestParam(defaultValue = "1") int page,
       @RequestParam(required = false) String search,
@@ -58,8 +67,24 @@ public class UserController {
   @GetMapping(value = "/{id}", produces = "application/json")
   @Operation(summary = "Get user by id")
   @ApiResponses({
-    @ApiResponse(responseCode = "200", description = "User found"),
-    @ApiResponse(responseCode = "404", description = "User not found")
+    @ApiResponse(
+        responseCode = "200",
+        description = "User found",
+        content = @Content(schema = @Schema(implementation = UserResponse.class))),
+    @ApiResponse(
+        responseCode = "404",
+        description = "User not found",
+        content =
+            @Content(
+                schema =
+                    @Schema(implementation = cz.mendelu.ea.utils.response.ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "429",
+        description = "Rate limit exceeded",
+        content =
+            @Content(
+                schema =
+                    @Schema(implementation = cz.mendelu.ea.utils.response.ErrorResponse.class)))
   })
   public ObjectResponse<UserResponse> getUser(
       @PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
@@ -76,11 +101,43 @@ public class UserController {
   @ResponseStatus(HttpStatus.CREATED)
   @Operation(summary = "Create user")
   @ApiResponses({
-    @ApiResponse(responseCode = "201", description = "User created"),
-    @ApiResponse(responseCode = "400", description = "Validation error"),
-    @ApiResponse(responseCode = "401", description = "Unauthorized"),
-    @ApiResponse(responseCode = "403", description = "Forbidden")
+    @ApiResponse(
+        responseCode = "201",
+        description = "User created",
+        content = @Content(schema = @Schema(implementation = UserResponse.class))),
+    @ApiResponse(
+        responseCode = "400",
+        description = "Validation error",
+        content =
+            @Content(
+                schema =
+                    @Schema(implementation = cz.mendelu.ea.utils.response.ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "401",
+        description = "Unauthorized",
+        content =
+            @Content(
+                schema =
+                    @Schema(implementation = cz.mendelu.ea.utils.response.ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "403",
+        description = "Forbidden",
+        content =
+            @Content(
+                schema =
+                    @Schema(implementation = cz.mendelu.ea.utils.response.ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "429",
+        description = "Rate limit exceeded",
+        content =
+            @Content(
+                schema =
+                    @Schema(implementation = cz.mendelu.ea.utils.response.ErrorResponse.class)))
   })
+  @io.swagger.v3.oas.annotations.parameters.RequestBody(
+      description = "User create payload",
+      required = true,
+      content = @Content(schema = @Schema(implementation = UserRequest.class)))
   public ObjectResponse<UserResponse> createUser(
       @RequestBody @Valid UserRequest request, @AuthenticationPrincipal Jwt jwt) {
     Bucket bucket = rateLimitingService.resolveBucket(jwt);
@@ -97,12 +154,50 @@ public class UserController {
   @ResponseStatus(HttpStatus.ACCEPTED)
   @Operation(summary = "Update user")
   @ApiResponses({
-    @ApiResponse(responseCode = "202", description = "User updated"),
-    @ApiResponse(responseCode = "400", description = "Validation error"),
-    @ApiResponse(responseCode = "401", description = "Unauthorized"),
-    @ApiResponse(responseCode = "403", description = "Forbidden"),
-    @ApiResponse(responseCode = "404", description = "User not found")
+    @ApiResponse(
+        responseCode = "202",
+        description = "User updated",
+        content = @Content(schema = @Schema(implementation = UserResponse.class))),
+    @ApiResponse(
+        responseCode = "400",
+        description = "Validation error",
+        content =
+            @Content(
+                schema =
+                    @Schema(implementation = cz.mendelu.ea.utils.response.ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "401",
+        description = "Unauthorized",
+        content =
+            @Content(
+                schema =
+                    @Schema(implementation = cz.mendelu.ea.utils.response.ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "403",
+        description = "Forbidden",
+        content =
+            @Content(
+                schema =
+                    @Schema(implementation = cz.mendelu.ea.utils.response.ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "404",
+        description = "User not found",
+        content =
+            @Content(
+                schema =
+                    @Schema(implementation = cz.mendelu.ea.utils.response.ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "429",
+        description = "Rate limit exceeded",
+        content =
+            @Content(
+                schema =
+                    @Schema(implementation = cz.mendelu.ea.utils.response.ErrorResponse.class)))
   })
+  @io.swagger.v3.oas.annotations.parameters.RequestBody(
+      description = "User update payload",
+      required = true,
+      content = @Content(schema = @Schema(implementation = UserRequest.class)))
   public ObjectResponse<UserResponse> updateUser(
       @PathVariable Long id,
       @RequestBody @Valid UserRequest request,
@@ -123,9 +218,34 @@ public class UserController {
   @Operation(summary = "Delete user")
   @ApiResponses({
     @ApiResponse(responseCode = "204", description = "User deleted"),
-    @ApiResponse(responseCode = "401", description = "Unauthorized"),
-    @ApiResponse(responseCode = "403", description = "Forbidden"),
-    @ApiResponse(responseCode = "404", description = "User not found")
+    @ApiResponse(
+        responseCode = "401",
+        description = "Unauthorized",
+        content =
+            @Content(
+                schema =
+                    @Schema(implementation = cz.mendelu.ea.utils.response.ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "403",
+        description = "Forbidden",
+        content =
+            @Content(
+                schema =
+                    @Schema(implementation = cz.mendelu.ea.utils.response.ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "404",
+        description = "User not found",
+        content =
+            @Content(
+                schema =
+                    @Schema(implementation = cz.mendelu.ea.utils.response.ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "429",
+        description = "Rate limit exceeded",
+        content =
+            @Content(
+                schema =
+                    @Schema(implementation = cz.mendelu.ea.utils.response.ErrorResponse.class)))
   })
   public void deleteUser(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
     Bucket bucket = rateLimitingService.resolveBucket(jwt);

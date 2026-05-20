@@ -7,6 +7,9 @@ import cz.mendelu.ea.utils.response.ArrayResponse;
 import cz.mendelu.ea.utils.response.ObjectResponse;
 import io.github.bucket4j.Bucket;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -38,7 +41,14 @@ public class CustomerController {
 
   @GetMapping(value = "", produces = "application/json")
   @Operation(summary = "List customers")
-  @ApiResponses({@ApiResponse(responseCode = "200", description = "Customers listed")})
+  @ApiResponses({
+    @ApiResponse(
+        responseCode = "200",
+        description = "Customers listed",
+        content =
+            @Content(
+                array = @ArraySchema(schema = @Schema(implementation = CustomerResponse.class))))
+  })
   public ArrayResponse<CustomerResponse> getCustomers(
       @RequestParam(defaultValue = "1") int page,
       @RequestParam(required = false) String search,
@@ -60,11 +70,15 @@ public class CustomerController {
   @GetMapping(value = "/{id}", produces = "application/json")
   @Operation(summary = "Get customer by id")
   @ApiResponses({
-    @ApiResponse(responseCode = "200", description = "Customer found"),
+    @ApiResponse(
+        responseCode = "200",
+        description = "Customer found",
+        content = @Content(schema = @Schema(implementation = CustomerResponse.class))),
     @ApiResponse(responseCode = "404", description = "Customer not found")
   })
   public ObjectResponse<CustomerResponse> getCustomer(
-      @PathVariable String id, @AuthenticationPrincipal Jwt jwt) {
+      @PathVariable @io.swagger.v3.oas.annotations.Parameter(description = "Customer id") String id,
+      @AuthenticationPrincipal Jwt jwt) {
     Bucket bucket = rateLimitingService.resolveBucket(jwt);
     if (!bucket.tryConsume(1)) {
       throw new RateLimitException();
@@ -78,9 +92,22 @@ public class CustomerController {
   @ResponseStatus(HttpStatus.CREATED)
   @Operation(summary = "Create customer")
   @ApiResponses({
-    @ApiResponse(responseCode = "201", description = "Customer created"),
-    @ApiResponse(responseCode = "400", description = "Validation error")
+    @ApiResponse(
+        responseCode = "201",
+        description = "Customer created",
+        content = @Content(schema = @Schema(implementation = CustomerResponse.class))),
+    @ApiResponse(
+        responseCode = "400",
+        description = "Validation error",
+        content =
+            @Content(
+                schema =
+                    @Schema(implementation = cz.mendelu.ea.utils.response.ErrorResponse.class)))
   })
+  @io.swagger.v3.oas.annotations.parameters.RequestBody(
+      description = "Customer create payload",
+      required = true,
+      content = @Content(schema = @Schema(implementation = CustomerRequest.class)))
   public ObjectResponse<CustomerResponse> createCustomer(
       @PathVariable String id,
       @RequestBody @Valid CustomerRequest request,
@@ -100,10 +127,29 @@ public class CustomerController {
   @ResponseStatus(HttpStatus.ACCEPTED)
   @Operation(summary = "Update customer")
   @ApiResponses({
-    @ApiResponse(responseCode = "202", description = "Customer updated"),
-    @ApiResponse(responseCode = "400", description = "Validation error"),
-    @ApiResponse(responseCode = "404", description = "Customer not found")
+    @ApiResponse(
+        responseCode = "202",
+        description = "Customer updated",
+        content = @Content(schema = @Schema(implementation = CustomerResponse.class))),
+    @ApiResponse(
+        responseCode = "400",
+        description = "Validation error",
+        content =
+            @Content(
+                schema =
+                    @Schema(implementation = cz.mendelu.ea.utils.response.ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "404",
+        description = "Customer not found",
+        content =
+            @Content(
+                schema =
+                    @Schema(implementation = cz.mendelu.ea.utils.response.ErrorResponse.class)))
   })
+  @io.swagger.v3.oas.annotations.parameters.RequestBody(
+      description = "Customer update payload",
+      required = true,
+      content = @Content(schema = @Schema(implementation = CustomerRequest.class)))
   public ObjectResponse<CustomerResponse> updateCustomer(
       @PathVariable String id,
       @RequestBody @Valid CustomerRequest request,

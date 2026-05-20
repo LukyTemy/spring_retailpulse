@@ -5,6 +5,9 @@ import cz.mendelu.ea.utils.exceptions.RateLimitException;
 import cz.mendelu.ea.utils.response.ArrayResponse;
 import cz.mendelu.ea.utils.response.ObjectResponse;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -37,7 +40,12 @@ public class AnalyticsController {
 
   @GetMapping(value = "/regions", produces = "application/json")
   @Operation(summary = "Get available regions")
-  @ApiResponses({@ApiResponse(responseCode = "200", description = "Regions listed")})
+  @ApiResponses({
+    @ApiResponse(
+        responseCode = "200",
+        description = "Regions listed",
+        content = @Content(array = @ArraySchema(schema = @Schema(implementation = String.class))))
+  })
   public ArrayResponse<String> getRegions(@AuthenticationPrincipal Jwt jwt) {
     if (!rateLimitingService.tryConsumeAnalytics(jwt, "regions")) {
       throw new RateLimitException();
@@ -47,7 +55,19 @@ public class AnalyticsController {
 
   @GetMapping(value = "/profit/{region}", produces = "application/json")
   @Operation(summary = "Get regional profitability")
-  @ApiResponses({@ApiResponse(responseCode = "200", description = "Profitability computed")})
+  @ApiResponses({
+    @ApiResponse(
+        responseCode = "200",
+        description = "Profitability computed",
+        content = @Content(schema = @Schema(implementation = RegionalProfitabilityResponse.class))),
+    @ApiResponse(
+        responseCode = "429",
+        description = "Rate limit exceeded",
+        content =
+            @Content(
+                schema =
+                    @Schema(implementation = cz.mendelu.ea.utils.response.ErrorResponse.class)))
+  })
   public ObjectResponse<RegionalProfitabilityResponse> getRegionalProfitability(
       @PathVariable String region,
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
@@ -65,7 +85,22 @@ public class AnalyticsController {
 
   @GetMapping(value = "/top-customers", produces = "application/json")
   @Operation(summary = "Get top customers by loyalty tier")
-  @ApiResponses({@ApiResponse(responseCode = "200", description = "Top customers listed")})
+  @ApiResponses({
+    @ApiResponse(
+        responseCode = "200",
+        description = "Top customers listed",
+        content =
+            @Content(
+                array =
+                    @ArraySchema(schema = @Schema(implementation = CustomerTierResponse.class)))),
+    @ApiResponse(
+        responseCode = "429",
+        description = "Rate limit exceeded",
+        content =
+            @Content(
+                schema =
+                    @Schema(implementation = cz.mendelu.ea.utils.response.ErrorResponse.class)))
+  })
   public ArrayResponse<CustomerTierResponse> getTopCustomers(
       @RequestParam(required = false) String region,
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
@@ -83,7 +118,23 @@ public class AnalyticsController {
 
   @GetMapping(value = "/category-performance", produces = "application/json")
   @Operation(summary = "Get category discount performance")
-  @ApiResponses({@ApiResponse(responseCode = "200", description = "Category metrics listed")})
+  @ApiResponses({
+    @ApiResponse(
+        responseCode = "200",
+        description = "Category metrics listed",
+        content =
+            @Content(
+                array =
+                    @ArraySchema(
+                        schema = @Schema(implementation = CategoryPerformanceResponse.class)))),
+    @ApiResponse(
+        responseCode = "429",
+        description = "Rate limit exceeded",
+        content =
+            @Content(
+                schema =
+                    @Schema(implementation = cz.mendelu.ea.utils.response.ErrorResponse.class)))
+  })
   public ArrayResponse<CategoryPerformanceResponse> getCategoryPerformance(
       @RequestParam(required = false) String region,
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
@@ -101,7 +152,22 @@ public class AnalyticsController {
 
   @GetMapping(value = "/delivery-report", produces = "application/json")
   @Operation(summary = "Get delivery latency report")
-  @ApiResponses({@ApiResponse(responseCode = "200", description = "Delivery report listed")})
+  @ApiResponses({
+    @ApiResponse(
+        responseCode = "200",
+        description = "Delivery report listed",
+        content =
+            @Content(
+                array =
+                    @ArraySchema(schema = @Schema(implementation = DeliveryReportResponse.class)))),
+    @ApiResponse(
+        responseCode = "429",
+        description = "Rate limit exceeded",
+        content =
+            @Content(
+                schema =
+                    @Schema(implementation = cz.mendelu.ea.utils.response.ErrorResponse.class)))
+  })
   public ArrayResponse<DeliveryReportResponse> getDeliveryReport(
       @RequestParam(required = false) String region,
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
@@ -119,7 +185,16 @@ public class AnalyticsController {
 
   @GetMapping(value = "/risk-assessment", produces = "application/json")
   @Operation(summary = "Get return risk assessment")
-  @ApiResponses({@ApiResponse(responseCode = "200", description = "Risk assessment listed")})
+  @ApiResponses({
+    @ApiResponse(
+        responseCode = "200",
+        description = "Risk assessment listed",
+        content =
+            @Content(
+                array =
+                    @ArraySchema(schema = @Schema(implementation = RiskAssessmentResponse.class)))),
+    @ApiResponse(responseCode = "429", description = "Rate limit exceeded")
+  })
   public ArrayResponse<RiskAssessmentResponse> getRiskAssessment(
       @RequestParam(required = false) String region,
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
@@ -138,8 +213,24 @@ public class AnalyticsController {
   @GetMapping(value = "/clv/{customerId}", produces = "application/json")
   @Operation(summary = "Get customer lifetime value")
   @ApiResponses({
-    @ApiResponse(responseCode = "200", description = "CLV calculated"),
-    @ApiResponse(responseCode = "404", description = "Customer data not found")
+    @ApiResponse(
+        responseCode = "200",
+        description = "CLV calculated",
+        content = @Content(schema = @Schema(implementation = CustomerClvResponse.class))),
+    @ApiResponse(
+        responseCode = "404",
+        description = "Customer data not found",
+        content =
+            @Content(
+                schema =
+                    @Schema(implementation = cz.mendelu.ea.utils.response.ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "429",
+        description = "Rate limit exceeded",
+        content =
+            @Content(
+                schema =
+                    @Schema(implementation = cz.mendelu.ea.utils.response.ErrorResponse.class)))
   })
   public ObjectResponse<CustomerClvResponse> getCustomerClv(
       @PathVariable String customerId, @AuthenticationPrincipal Jwt jwt) {
@@ -151,7 +242,22 @@ public class AnalyticsController {
 
   @GetMapping(value = "/seasonal-trends", produces = "application/json")
   @Operation(summary = "Get seasonal trend analysis")
-  @ApiResponses({@ApiResponse(responseCode = "200", description = "Seasonal trends listed")})
+  @ApiResponses({
+    @ApiResponse(
+        responseCode = "200",
+        description = "Seasonal trends listed",
+        content =
+            @Content(
+                array =
+                    @ArraySchema(schema = @Schema(implementation = SeasonalTrendResponse.class)))),
+    @ApiResponse(
+        responseCode = "429",
+        description = "Rate limit exceeded",
+        content =
+            @Content(
+                schema =
+                    @Schema(implementation = cz.mendelu.ea.utils.response.ErrorResponse.class)))
+  })
   public ArrayResponse<SeasonalTrendResponse> getSeasonalTrends(
       @RequestParam(required = false) String region,
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)

@@ -6,6 +6,9 @@ import cz.mendelu.ea.utils.exceptions.NotFoundException;
 import cz.mendelu.ea.utils.response.ArrayResponse;
 import cz.mendelu.ea.utils.response.ObjectResponse;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -38,7 +41,14 @@ public class OrderItemController {
 
   @GetMapping(value = "", produces = "application/json")
   @Operation(summary = "List order items")
-  @ApiResponses({@ApiResponse(responseCode = "200", description = "Order items listed")})
+  @ApiResponses({
+    @ApiResponse(
+        responseCode = "200",
+        description = "Order items listed",
+        content =
+            @Content(
+                array = @ArraySchema(schema = @Schema(implementation = OrderItemResponse.class))))
+  })
   public ArrayResponse<OrderItemResponse> getOrderItems(
       @RequestParam(defaultValue = "1") int page,
       @RequestParam(required = false) String search,
@@ -54,8 +64,17 @@ public class OrderItemController {
   @GetMapping(value = "/{id}", produces = "application/json")
   @Operation(summary = "Get order item by id")
   @ApiResponses({
-    @ApiResponse(responseCode = "200", description = "Order item found"),
-    @ApiResponse(responseCode = "404", description = "Order item not found")
+    @ApiResponse(
+        responseCode = "200",
+        description = "Order item found",
+        content = @Content(schema = @Schema(implementation = OrderItemResponse.class))),
+    @ApiResponse(
+        responseCode = "404",
+        description = "Order item not found",
+        content =
+            @Content(
+                schema =
+                    @Schema(implementation = cz.mendelu.ea.utils.response.ErrorResponse.class)))
   })
   public ObjectResponse<OrderItemResponse> getOrderItem(@PathVariable Long id) {
     OrderItem orderItem = orderItemService.getOrderItem(id).orElseThrow(NotFoundException::new);
@@ -66,10 +85,29 @@ public class OrderItemController {
   @ResponseStatus(HttpStatus.CREATED)
   @Operation(summary = "Create order item")
   @ApiResponses({
-    @ApiResponse(responseCode = "201", description = "Order item created"),
-    @ApiResponse(responseCode = "400", description = "Validation error"),
-    @ApiResponse(responseCode = "404", description = "Referenced entity not found")
+    @ApiResponse(
+        responseCode = "201",
+        description = "Order item created",
+        content = @Content(schema = @Schema(implementation = OrderItemResponse.class))),
+    @ApiResponse(
+        responseCode = "400",
+        description = "Validation error",
+        content =
+            @Content(
+                schema =
+                    @Schema(implementation = cz.mendelu.ea.utils.response.ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "404",
+        description = "Referenced entity not found",
+        content =
+            @Content(
+                schema =
+                    @Schema(implementation = cz.mendelu.ea.utils.response.ErrorResponse.class)))
   })
+  @io.swagger.v3.oas.annotations.parameters.RequestBody(
+      description = "Order item create payload",
+      required = true,
+      content = @Content(schema = @Schema(implementation = OrderItemRequest.class)))
   public ObjectResponse<OrderItemResponse> createOrderItem(
       @RequestBody @Valid OrderItemRequest request) {
     OrderItem orderItem = orderItemMapper.toEntity(request, orderRepository, productRepository);
@@ -81,10 +119,29 @@ public class OrderItemController {
   @ResponseStatus(HttpStatus.ACCEPTED)
   @Operation(summary = "Update order item")
   @ApiResponses({
-    @ApiResponse(responseCode = "202", description = "Order item updated"),
-    @ApiResponse(responseCode = "400", description = "Validation error"),
-    @ApiResponse(responseCode = "404", description = "Order item or referenced entity not found")
+    @ApiResponse(
+        responseCode = "202",
+        description = "Order item updated",
+        content = @Content(schema = @Schema(implementation = OrderItemResponse.class))),
+    @ApiResponse(
+        responseCode = "400",
+        description = "Validation error",
+        content =
+            @Content(
+                schema =
+                    @Schema(implementation = cz.mendelu.ea.utils.response.ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "404",
+        description = "Order item or referenced entity not found",
+        content =
+            @Content(
+                schema =
+                    @Schema(implementation = cz.mendelu.ea.utils.response.ErrorResponse.class)))
   })
+  @io.swagger.v3.oas.annotations.parameters.RequestBody(
+      description = "Order item update payload",
+      required = true,
+      content = @Content(schema = @Schema(implementation = OrderItemRequest.class)))
   public ObjectResponse<OrderItemResponse> updateOrderItem(
       @PathVariable Long id, @RequestBody @Valid OrderItemRequest request) {
     OrderItem orderItem = orderItemService.getOrderItem(id).orElseThrow(NotFoundException::new);
