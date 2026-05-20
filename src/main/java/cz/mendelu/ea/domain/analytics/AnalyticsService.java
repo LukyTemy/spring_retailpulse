@@ -48,31 +48,20 @@ public class AnalyticsService {
   @Cacheable(value = "analytics", key = "{#root.methodName, #region, #startDate, #endDate}")
   public RegionalProfitabilityResponse calculateRegionalProfitability(
       String region, LocalDate startDate, LocalDate endDate) {
-    List<Order> orders = toList(orderRepository.findByCustomer_Region(region));
-    double revenue = 0.0;
-    double shipping = 0.0;
-    double returnedLoss = 0.0;
-    double net = 0.0;
-    int count = 0;
+    List<Order> filtered =
+        toList(orderRepository.findByCustomer_Region(region)).stream()
+            .filter(o -> matchesFilters(o, null, startDate, endDate))
+            .toList();
 
-    for (Order order : orders) {
-      if (!matchesFilters(order, null, startDate, endDate)) {
-        continue;
-      }
-      count++;
-      revenue += order.getTotalAmount();
-      shipping += order.getShippingCost();
-
-      double orderNet = order.getTotalAmount() - order.getShippingCost();
-      if (isReturned(order.getReturned())) {
-        returnedLoss += order.getTotalAmount();
-        orderNet -= order.getTotalAmount();
-      }
-      if (order.getDiscount() > 20.0) {
-        orderNet -= order.getTotalAmount() * 0.02;
-      }
-      net += orderNet;
-    }
+    int count = filtered.size();
+    double revenue = filtered.stream().mapToDouble(Order::getTotalAmount).sum();
+    double shipping = filtered.stream().mapToDouble(Order::getShippingCost).sum();
+    double returnedLoss =
+        filtered.stream()
+            .filter(o -> isReturned(o.getReturned()))
+            .mapToDouble(Order::getTotalAmount)
+            .sum();
+    double net = filtered.stream().mapToDouble(this::computeOrderNet).sum();
 
     return new RegionalProfitabilityResponse(
         region, count, round(revenue), round(shipping), round(returnedLoss), round(net));
@@ -81,33 +70,13 @@ public class AnalyticsService {
   @Cacheable(value = "analytics", key = "{#root.methodName, #region, #startDate, #endDate}")
   public List<CustomerTierResponse> getTopCustomers(
       String region, LocalDate startDate, LocalDate endDate) {
-    List<CustomerTierResponse> goldCustomers = new ArrayList<>();
+    List<CustomerTierResponse> responses = new ArrayList<>();
     for (Customer customer : toList(customerRepository.findAll())) {
-      if (region != null && !region.isEmpty() && !region.equalsIgnoreCase(customer.getRegion())) {
-        continue;
-      }
-      List<Order> orders =
-          toList(orderRepository.findByCustomer_CustomerId(customer.getCustomerId()));
-      int orderCount = 0;
-      double totalSpent = 0.0;
-
-      for (Order order : orders) {
-        if (matchesFilters(order, null, startDate, endDate)) {
-          orderCount++;
-          totalSpent += order.getTotalAmount();
-        }
-      }
-
-      String tier = resolveTier(orderCount, totalSpent);
-      if ("Gold".equals(tier)) {
-        goldCustomers.add(
-            new CustomerTierResponse(
-                customer.getCustomerId(), tier, orderCount, round(totalSpent)));
-      }
+      buildCustomerTier(customer, region, startDate, endDate).ifPresent(responses::add);
     }
 
-    goldCustomers.sort(Comparator.comparingDouble(CustomerTierResponse::getTotalSpent).reversed());
-    return goldCustomers;
+    responses.sort(Comparator.comparingDouble(CustomerTierResponse::getTotalSpent).reversed());
+    return responses;
   }
 
   @Cacheable(value = "analytics", key = "{#root.methodName, #region, #startDate, #endDate}")
@@ -117,15 +86,7 @@ public class AnalyticsService {
     for (OrderItem item : toList(orderItemRepository.findAll())) {
       if (item.getProduct() != null
           && matchesFilters(item.getOrder(), region, startDate, endDate)) {
-        String category = item.getProduct().getCategory();
-        stats.putIfAbsent(category, new double[] {0.0, 0.0});
-
-        double expectedRevenue = item.getOrder().getPrice() * item.getQuantity();
-        double actualRevenue = item.getTotalAmount();
-        double loss = Math.max(expectedRevenue - actualRevenue, 0.0);
-
-        stats.get(category)[0] += 1;
-        stats.get(category)[1] += loss;
+        updateCategoryStats(stats, item);
       }
     }
 
@@ -151,31 +112,13 @@ public class AnalyticsService {
       if (detail.getOrder() != null
           && detail.getOrder().getCustomer() != null
           && matchesFilters(detail.getOrder(), regionFilter, startDate, endDate)) {
-        String region = detail.getOrder().getCustomer().getRegion();
-        groupedByRegion.putIfAbsent(region, new ArrayList<>());
-        double weight = Math.max(detail.getOrder().getTotalAmount(), 1.0);
-        groupedByRegion.get(region).add(new WeightedDelivery(detail.getDeliveryTimeDays(), weight));
+        addWeightedDelivery(groupedByRegion, detail);
       }
     }
 
     List<DeliveryReportResponse> responses = new ArrayList<>();
     for (Map.Entry<String, List<WeightedDelivery>> entry : groupedByRegion.entrySet()) {
-      List<WeightedDelivery> deliveries = entry.getValue();
-      deliveries.sort(Comparator.comparingInt(WeightedDelivery::days));
-
-      int outliers = (int) Math.ceil(deliveries.size() * 0.05);
-      int usableCount = Math.max(deliveries.size() - outliers, 1);
-      double weightedSum = 0.0;
-      double weightTotal = 0.0;
-
-      for (int i = 0; i < usableCount; i++) {
-        weightedSum += deliveries.get(i).days() * deliveries.get(i).weight();
-        weightTotal += deliveries.get(i).weight();
-      }
-
-      double average = weightTotal == 0.0 ? 0.0 : weightedSum / weightTotal;
-      responses.add(
-          new DeliveryReportResponse(entry.getKey(), usableCount, outliers, round(average)));
+      responses.add(buildDeliveryReport(entry.getKey(), entry.getValue()));
     }
 
     responses.sort(Comparator.comparing(DeliveryReportResponse::getRegion));
@@ -185,19 +128,108 @@ public class AnalyticsService {
   @Cacheable(value = "analytics", key = "{#root.methodName, #region, #startDate, #endDate}")
   public List<RiskAssessmentResponse> getRiskAssessment(
       String region, LocalDate startDate, LocalDate endDate) {
+    Map<String, RiskCounter> counters = collectRiskCounters(region, startDate, endDate);
+    return buildRiskResponses(counters);
+  }
+
+  private Map<String, RiskCounter> collectRiskCounters(
+      String region, LocalDate startDate, LocalDate endDate) {
     Map<String, RiskCounter> counters = new HashMap<>();
     for (Order order : toList(orderRepository.findAll())) {
       if (order.getProduct() != null
           && order.getCustomer() != null
           && matchesFilters(order, region, startDate, endDate)) {
-        String ageGroup = toAgeGroup(order.getCustomer().getAge());
-        String category = order.getProduct().getCategory();
-        String key = ageGroup + "|" + category;
-        counters.putIfAbsent(key, new RiskCounter(ageGroup, category));
-        counters.get(key).record(isReturned(order.getReturned()));
+        processRiskCounter(counters, order);
+      }
+    }
+    return counters;
+  }
+
+  @Cacheable(value = "analytics", key = "{#root.methodName, #customerId}")
+  public CustomerClvResponse getCustomerClv(String customerId) {
+    List<OrderItem> orderItems =
+        toList(orderItemRepository.findByOrder_Customer_CustomerId(customerId));
+    if (orderItems.isEmpty()) throw new NotFoundException();
+
+    ClvAccumulator acc = accumulateClv(orderItems);
+    int orderCount = acc.uniqueOrders.size();
+    double averageOrderValue = orderCount == 0 ? 0.0 : acc.totalSpent / orderCount;
+    double frequencyWeight = clvFrequencyWeight(orderCount);
+    double recencyWeight = clvRecencyWeight(acc.lastOrderDate);
+    double clv = averageOrderValue * orderCount * frequencyWeight * recencyWeight;
+
+    return new CustomerClvResponse(
+        customerId,
+        orderCount,
+        round(acc.totalSpent),
+        round(averageOrderValue),
+        round(frequencyWeight),
+        round(recencyWeight),
+        round(clv));
+  }
+
+  @Cacheable(value = "analytics", key = "{#root.methodName, #region, #startDate, #endDate}")
+  public List<SeasonalTrendResponse> getSeasonalTrends(
+      String region, LocalDate startDate, LocalDate endDate) {
+    Map<YearMonth, Double> monthlyTotals = new TreeMap<>();
+    for (OrderItem orderItem : toList(orderItemRepository.findAll())) {
+      if (orderItem.getOrder() != null
+          && orderItem.getOrder().getOrderDate() != null
+          && matchesFilters(orderItem.getOrder(), region, startDate, endDate)) {
+        YearMonth month = YearMonth.from(orderItem.getOrder().getOrderDate());
+        monthlyTotals.put(
+            month, monthlyTotals.getOrDefault(month, 0.0) + orderItem.getTotalAmount());
       }
     }
 
+    if (monthlyTotals.isEmpty()) return new ArrayList<>();
+    return buildSeasonalResponses(monthlyTotals);
+  }
+
+  // helper methods extracted to keep public methods short
+  private double computeOrderNet(Order order) {
+    double orderNet = order.getTotalAmount() - order.getShippingCost();
+    if (isReturned(order.getReturned())) {
+      orderNet -= order.getTotalAmount();
+    }
+    if (order.getDiscount() > 20.0) {
+      orderNet -= order.getTotalAmount() * 0.02;
+    }
+    return orderNet;
+  }
+
+  private java.util.Optional<CustomerTierResponse> buildCustomerTier(
+      Customer customer, String region, LocalDate startDate, LocalDate endDate) {
+    if (region != null && !region.isEmpty() && !region.equalsIgnoreCase(customer.getRegion()))
+      return java.util.Optional.empty();
+    List<Order> orders =
+        toList(orderRepository.findByCustomer_CustomerId(customer.getCustomerId()));
+    int orderCount = 0;
+    double totalSpent = 0.0;
+    for (Order order : orders) {
+      if (matchesFilters(order, null, startDate, endDate)) {
+        orderCount++;
+        totalSpent += order.getTotalAmount();
+      }
+    }
+    String tier = resolveTier(orderCount, totalSpent);
+    if ("Gold".equals(tier))
+      return java.util.Optional.of(
+          new CustomerTierResponse(customer.getCustomerId(), tier, orderCount, round(totalSpent)));
+    return java.util.Optional.empty();
+  }
+
+  private void updateCategoryStats(Map<String, double[]> stats, OrderItem item) {
+    String category = item.getProduct().getCategory();
+    stats.putIfAbsent(category, new double[] {0.0, 0.0});
+    double expectedRevenue = item.getOrder().getPrice() * item.getQuantity();
+    double actualRevenue = item.getTotalAmount();
+    double loss = Math.max(expectedRevenue - actualRevenue, 0.0);
+    stats.get(category)[0] += 1;
+    stats.get(category)[1] += loss;
+  }
+
+  private List<RiskAssessmentResponse> buildRiskResponses(Map<String, RiskCounter> counters) {
     List<RiskAssessmentResponse> responses = new ArrayList<>();
     for (RiskCounter counter : counters.values()) {
       double returnRate = counter.total == 0 ? 0.0 : (double) counter.returned / counter.total;
@@ -212,78 +244,68 @@ public class AnalyticsService {
               round(returnRate),
               round(riskScore)));
     }
-
     responses.sort(Comparator.comparingDouble(RiskAssessmentResponse::getRiskScore).reversed());
     return responses;
   }
 
-  @Cacheable(value = "analytics", key = "{#root.methodName, #customerId}")
-  public CustomerClvResponse getCustomerClv(String customerId) {
-    List<OrderItem> orderItems =
-        toList(orderItemRepository.findByOrder_Customer_CustomerId(customerId));
-    if (orderItems.isEmpty()) {
-      throw new NotFoundException();
-    }
-
+  private static class ClvAccumulator {
     Set<String> uniqueOrders = new HashSet<>();
     double totalSpent = 0.0;
     LocalDate lastOrderDate = LocalDate.MIN;
-
-    for (OrderItem orderItem : orderItems) {
-      if (orderItem.getOrder() != null) {
-        uniqueOrders.add(orderItem.getOrder().getOrderId());
-        totalSpent += orderItem.getTotalAmount();
-        if (orderItem.getOrder().getOrderDate() != null
-            && orderItem.getOrder().getOrderDate().isAfter(lastOrderDate)) {
-          lastOrderDate = orderItem.getOrder().getOrderDate();
-        }
-      }
-    }
-
-    int orderCount = uniqueOrders.size();
-    double averageOrderValue = orderCount == 0 ? 0.0 : totalSpent / orderCount;
-    double frequencyWeight = clvFrequencyWeight(orderCount);
-    double recencyWeight = clvRecencyWeight(lastOrderDate);
-    double clv = averageOrderValue * orderCount * frequencyWeight * recencyWeight;
-
-    return new CustomerClvResponse(
-        customerId,
-        orderCount,
-        round(totalSpent),
-        round(averageOrderValue),
-        round(frequencyWeight),
-        round(recencyWeight),
-        round(clv));
   }
 
-  @Cacheable(value = "analytics", key = "{#root.methodName, #region, #startDate, #endDate}")
-  public List<SeasonalTrendResponse> getSeasonalTrends(
-      String region, LocalDate startDate, LocalDate endDate) {
-    Map<YearMonth, Double> monthlyTotals = new TreeMap<>();
-
-    for (OrderItem orderItem : toList(orderItemRepository.findAll())) {
-      if (orderItem.getOrder() != null
-          && orderItem.getOrder().getOrderDate() != null
-          && matchesFilters(orderItem.getOrder(), region, startDate, endDate)) {
-        YearMonth month = YearMonth.from(orderItem.getOrder().getOrderDate());
-        monthlyTotals.put(
-            month, monthlyTotals.getOrDefault(month, 0.0) + orderItem.getTotalAmount());
+  private ClvAccumulator accumulateClv(List<OrderItem> orderItems) {
+    ClvAccumulator acc = new ClvAccumulator();
+    for (OrderItem orderItem : orderItems) {
+      if (orderItem.getOrder() != null) {
+        acc.uniqueOrders.add(orderItem.getOrder().getOrderId());
+        acc.totalSpent += orderItem.getTotalAmount();
+        LocalDate od = orderItem.getOrder().getOrderDate();
+        if (od != null && od.isAfter(acc.lastOrderDate)) acc.lastOrderDate = od;
       }
     }
+    return acc;
+  }
 
-    List<SeasonalTrendResponse> responses = new ArrayList<>();
-    if (monthlyTotals.isEmpty()) {
-      return responses;
+  private void addWeightedDelivery(
+      Map<String, List<WeightedDelivery>> groupedByRegion, ShippingDetail detail) {
+    String region = detail.getOrder().getCustomer().getRegion();
+    groupedByRegion.putIfAbsent(region, new ArrayList<>());
+    double weight = Math.max(detail.getOrder().getTotalAmount(), 1.0);
+    groupedByRegion.get(region).add(new WeightedDelivery(detail.getDeliveryTimeDays(), weight));
+  }
+
+  private DeliveryReportResponse buildDeliveryReport(
+      String region, List<WeightedDelivery> deliveries) {
+    deliveries.sort(Comparator.comparingInt(WeightedDelivery::days));
+    int outliers = (int) Math.ceil(deliveries.size() * 0.05);
+    int usableCount = Math.max(deliveries.size() - outliers, 1);
+    double weightedSum = 0.0;
+    double weightTotal = 0.0;
+    for (int i = 0; i < usableCount; i++) {
+      weightedSum += deliveries.get(i).days() * deliveries.get(i).weight();
+      weightTotal += deliveries.get(i).weight();
     }
+    double average = weightTotal == 0.0 ? 0.0 : weightedSum / weightTotal;
+    return new DeliveryReportResponse(region, usableCount, outliers, round(average));
+  }
 
+  private void processRiskCounter(Map<String, RiskCounter> counters, Order order) {
+    String ageGroup = toAgeGroup(order.getCustomer().getAge());
+    String category = order.getProduct().getCategory();
+    String key = ageGroup + "|" + category;
+    counters.putIfAbsent(key, new RiskCounter(ageGroup, category));
+    counters.get(key).record(isReturned(order.getReturned()));
+  }
+
+  private List<SeasonalTrendResponse> buildSeasonalResponses(Map<YearMonth, Double> monthlyTotals) {
     final double alpha = 0.35;
     final double[] lastEma = {0.0};
     boolean isFirst = true;
-
+    List<SeasonalTrendResponse> responses = new ArrayList<>();
     for (Map.Entry<YearMonth, Double> entry : monthlyTotals.entrySet()) {
       double total = entry.getValue();
       String monthName = entry.getKey().getMonth().name();
-
       if (isFirst) {
         lastEma[0] = total;
         responses.add(new SeasonalTrendResponse(monthName, round(total), round(total), false));
@@ -296,7 +318,6 @@ public class AnalyticsService {
         lastEma[0] = currentEma;
       }
     }
-
     return responses;
   }
 

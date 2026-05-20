@@ -16,6 +16,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.validation.annotation.Validated;
@@ -54,10 +55,7 @@ public class UserController {
       @RequestParam(defaultValue = "id") String sort,
       @RequestParam(defaultValue = "asc") String direction,
       @AuthenticationPrincipal Jwt jwt) {
-    Bucket bucket = rateLimitingService.resolveBucket(jwt);
-    if (!bucket.tryConsume(1)) {
-      throw new RateLimitException();
-    }
+    ensureAllowed(jwt);
 
     int normalizedPage = userService.normalizePage(page);
     return ArrayResponse.of(
@@ -90,11 +88,7 @@ public class UserController {
   })
   public ObjectResponse<UserResponse> getUser(
       @PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
-    Bucket bucket = rateLimitingService.resolveBucket(jwt);
-    if (!bucket.tryConsume(1)) {
-      throw new RateLimitException();
-    }
-
+    ensureAllowed(jwt);
     User user = userService.getUser(id).orElseThrow(NotFoundException::new);
     return ObjectResponse.of(user, userMapper::toResponse);
   }
@@ -142,11 +136,7 @@ public class UserController {
       content = @Content(schema = @Schema(implementation = UserRequest.class)))
   public ObjectResponse<UserResponse> createUser(
       @RequestBody @Valid UserRequest request, @AuthenticationPrincipal Jwt jwt) {
-    Bucket bucket = rateLimitingService.resolveBucket(jwt);
-    if (!bucket.tryConsume(1)) {
-      throw new RateLimitException();
-    }
-
+    ensureAllowed(jwt);
     User user = userMapper.toEntity(request);
     userService.createUser(user);
     return ObjectResponse.of(user, userMapper::toResponse);
@@ -204,15 +194,8 @@ public class UserController {
       @PathVariable Long id,
       @RequestBody @Valid UserRequest request,
       @AuthenticationPrincipal Jwt jwt) {
-    Bucket bucket = rateLimitingService.resolveBucket(jwt);
-    if (!bucket.tryConsume(1)) {
-      throw new RateLimitException();
-    }
-
-    User user = userService.getUser(id).orElseThrow(NotFoundException::new);
-    userMapper.updateEntityFromRequest(request, user);
-    userService.updateUser(id, user);
-    return ObjectResponse.of(user, userMapper::toResponse);
+    ensureAllowed(jwt);
+    return performUpdate(id, request);
   }
 
   @DeleteMapping(value = "/{id}", produces = "application/json")
@@ -250,11 +233,38 @@ public class UserController {
                     @Schema(implementation = cz.mendelu.ea.utils.response.ErrorResponse.class)))
   })
   public void deleteUser(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
+    ensureAllowed(jwt);
+    userService.deleteUser(id);
+  }
+
+  private ObjectResponse<UserResponse> performUpdate(Long id, UserRequest request) {
+    User user = userService.getUser(id).orElseThrow(NotFoundException::new);
+    userMapper.updateEntityFromRequest(request, user);
+    userService.updateUser(id, user);
+    return ObjectResponse.of(user, userMapper::toResponse);
+  }
+
+  private void ensureAllowed(Jwt jwt, String targetUsername) {
+    if (jwt == null) throw new AccessDeniedException("Unauthorized");
+    String username = jwt.getClaim("preferred_username");
+    if (username != null && username.equals(targetUsername)) return;
+    if (hasAdminRole(jwt)) return;
+    throw new AccessDeniedException("Forbidden");
+  }
+
+  private boolean hasAdminRole(Jwt jwt) {
+    @SuppressWarnings("unchecked")
+    java.util.Map<String, Object> realmAccess = jwt.getClaim("realm_access");
+    if (realmAccess == null || !realmAccess.containsKey("roles")) return false;
+    @SuppressWarnings("unchecked")
+    java.util.List<String> roles = (java.util.List<String>) realmAccess.get("roles");
+    return roles.contains("SUPERADMIN") || roles.contains("ADMIN");
+  }
+
+  private void ensureAllowed(Jwt jwt) {
     Bucket bucket = rateLimitingService.resolveBucket(jwt);
     if (!bucket.tryConsume(1)) {
       throw new RateLimitException();
     }
-
-    userService.deleteUser(id);
   }
 }

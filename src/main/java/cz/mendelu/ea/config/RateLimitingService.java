@@ -26,25 +26,31 @@ public class RateLimitingService {
   public boolean tryConsumeAnalytics(Jwt jwt, String endpointKey) {
     String username = (jwt == null) ? "anonymous" : jwt.getClaim("preferred_username");
     long now = System.currentTimeMillis();
-    AnalyticsWindow window = analyticsBurstTracker.get(username);
 
-    if (window != null
-        && (now - window.startTime) < 45000
-        && !window.seenEndpoints.contains(endpointKey)) {
-      window.seenEndpoints.add(endpointKey);
+    if (allowBurstForEndpoint(username, endpointKey, now)) {
       return true;
     }
 
     Bucket bucket = resolveBucket(jwt);
     boolean allowed = bucket.tryConsume(1);
-
-    if (allowed) {
-      AnalyticsWindow newWindow = new AnalyticsWindow(now);
-      newWindow.seenEndpoints.add(endpointKey);
-      analyticsBurstTracker.put(username, newWindow);
-    }
-
+    if (allowed) registerAnalyticsWindow(username, endpointKey, now);
     return allowed;
+  }
+
+  private boolean allowBurstForEndpoint(String username, String endpointKey, long now) {
+    AnalyticsWindow window = analyticsBurstTracker.get(username);
+    if (window == null) return false;
+    if ((now - window.startTime) < 45000 && !window.seenEndpoints.contains(endpointKey)) {
+      window.seenEndpoints.add(endpointKey);
+      return true;
+    }
+    return false;
+  }
+
+  private void registerAnalyticsWindow(String username, String endpointKey, long now) {
+    AnalyticsWindow newWindow = new AnalyticsWindow(now);
+    newWindow.seenEndpoints.add(endpointKey);
+    analyticsBurstTracker.put(username, newWindow);
   }
 
   public Bucket resolveBucket(Jwt jwt) {

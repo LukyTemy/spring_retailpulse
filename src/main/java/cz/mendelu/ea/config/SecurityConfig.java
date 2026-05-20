@@ -33,35 +33,8 @@ public class SecurityConfig {
 
   @Bean
   public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-    http.cors(Customizer.withDefaults())
-        .authorizeHttpRequests(
-            (authorize) ->
-                authorize
-                    .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html")
-                    .permitAll()
-                    .requestMatchers("//analytics/**")
-                    //                    .requestMatchers(HttpMethod.OPTIONS, "/**")
-                    //                    .permitAll()
-                    //                    .requestMatchers("/analytics/**")
-                    .hasAnyRole("SUPERADMIN", "OFFICER")
-                    .requestMatchers("/users/**")
-                    .hasRole("SUPERADMIN")
-                    .requestMatchers(HttpMethod.GET, "/products/**")
-                    .hasAnyRole("SUPERADMIN", "OFFICER")
-                    .requestMatchers("/products/**")
-                    .hasRole("SUPERADMIN")
-                    .requestMatchers(HttpMethod.GET, "/orders/**")
-                    .hasAnyRole("SUPERADMIN", "OFFICER")
-                    .requestMatchers("/orders/**")
-                    .hasRole("SUPERADMIN")
-                    .requestMatchers(HttpMethod.GET, "/customers/**")
-                    .hasAnyRole("SUPERADMIN", "OFFICER")
-                    .requestMatchers("/customers/**")
-                    .hasRole("SUPERADMIN")
-                    // shipping-details endpoints removed
-                    .anyRequest()
-                    .authenticated())
-        .csrf(csrf -> csrf.disable())
+    applyAuthorizationRules(http);
+    http.csrf(csrf -> csrf.disable())
         .oauth2ResourceServer(
             oauth2 ->
                 oauth2.jwt(
@@ -101,5 +74,24 @@ public class SecurityConfig {
     JwtAuthenticationConverter jwtAuthenticationConverter = new JwtAuthenticationConverter();
     jwtAuthenticationConverter.setJwtGrantedAuthoritiesConverter(jwtGrantedAuthoritiesConverter);
     return jwtAuthenticationConverter;
+  }
+
+  private void applyAuthorizationRules(HttpSecurity http) throws Exception {
+    http.cors(Customizer.withDefaults())
+        .authorizeHttpRequests(
+            authorize ->
+                authorize
+                    .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html")
+                    .permitAll()
+                    .requestMatchers("/users/**")
+                    .hasRole("SUPERADMIN")
+                    .requestMatchers(HttpMethod.GET, "/products/**", "/orders/**", "/customers/**")
+                    .hasAnyRole("SUPERADMIN", "OFFICER")
+                    .requestMatchers("/products/**", "/orders/**", "/customers/**")
+                    .hasRole("SUPERADMIN")
+                    .requestMatchers("/analytics/**")
+                    .hasAnyRole("SUPERADMIN", "OFFICER")
+                    .anyRequest()
+                    .authenticated());
   }
 }

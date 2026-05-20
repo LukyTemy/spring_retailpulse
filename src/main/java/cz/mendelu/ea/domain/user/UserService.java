@@ -42,10 +42,6 @@ public class UserService {
     return Pagination.page(users, page);
   }
 
-  public int normalizePage(int page) {
-    return Pagination.normalizePage(page);
-  }
-
   @Cacheable(value = "user", key = "#id")
   public Optional<User> getUser(Long id) {
     return repository.findById(id);
@@ -74,6 +70,10 @@ public class UserService {
     repository.deleteById(id);
   }
 
+  public int normalizePage(int page) {
+    return Pagination.normalizePage(page);
+  }
+
   private boolean matchesSearch(User user, String search) {
     if (search == null || search.isBlank()) {
       return true;
@@ -92,30 +92,31 @@ public class UserService {
   }
 
   private Comparator<User> userComparator(String sort, String direction) {
-    Comparator<String> stringComparator = Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER);
-    Comparator<Long> longComparator = Comparator.nullsLast(Comparator.naturalOrder());
     Comparator<User> comparator;
-
     if (SORT_USERNAME.equalsIgnoreCase(sort)) {
       comparator =
-          Comparator.comparing(User::getUsername, stringComparator)
-              .thenComparing(User::getId, longComparator);
+          Comparator.comparing(User::getUsername, stringComparator())
+              .thenComparing(User::getId, longComparator());
     } else if (SORT_EMAIL.equalsIgnoreCase(sort)) {
       comparator =
-          Comparator.comparing(User::getEmail, stringComparator)
-              .thenComparing(User::getId, longComparator);
+          Comparator.comparing(User::getEmail, stringComparator())
+              .thenComparing(User::getId, longComparator());
     } else if (SORT_ROLE.equalsIgnoreCase(sort)) {
       comparator =
-          Comparator.comparing(User::getRole, stringComparator)
-              .thenComparing(User::getId, longComparator);
+          Comparator.comparing(User::getRole, stringComparator())
+              .thenComparing(User::getId, longComparator());
     } else {
-      comparator = Comparator.comparing(User::getId, longComparator);
+      comparator = Comparator.comparing(User::getId, longComparator());
     }
 
-    if (DIRECTION_DESC.equalsIgnoreCase(direction)) {
-      return comparator.reversed();
-    }
+    return DIRECTION_DESC.equalsIgnoreCase(direction) ? comparator.reversed() : comparator;
+  }
 
-    return comparator;
+  private Comparator<String> stringComparator() {
+    return Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER);
+  }
+
+  private Comparator<Long> longComparator() {
+    return Comparator.nullsLast(Comparator.naturalOrder());
   }
 }

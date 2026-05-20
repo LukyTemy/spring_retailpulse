@@ -42,10 +42,6 @@ public class CustomerService {
     return Pagination.page(customers, page);
   }
 
-  public int normalizePage(int page) {
-    return Pagination.normalizePage(page);
-  }
-
   @Cacheable(value = "customer", key = "#id")
   public Optional<Customer> getCustomer(String id) {
     return repository.findDetailedById(id);
@@ -74,6 +70,10 @@ public class CustomerService {
     repository.deleteById(id);
   }
 
+  public int normalizePage(int page) {
+    return Pagination.normalizePage(page);
+  }
+
   private boolean matchesSearch(Customer customer, String search) {
     if (search == null || search.isBlank()) {
       return true;
@@ -91,30 +91,31 @@ public class CustomerService {
   }
 
   private Comparator<Customer> customerComparator(String sort, String direction) {
-    Comparator<String> stringComparator = Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER);
-    Comparator<Integer> intComparator = Comparator.nullsLast(Comparator.naturalOrder());
     Comparator<Customer> comparator;
-
     if (SORT_AGE.equalsIgnoreCase(sort)) {
       comparator =
-          Comparator.comparing(Customer::getAge, intComparator)
-              .thenComparing(Customer::getCustomerId, stringComparator);
+          Comparator.comparing(Customer::getAge, intComparator())
+              .thenComparing(Customer::getCustomerId, stringComparator());
     } else if (SORT_GENDER.equalsIgnoreCase(sort)) {
       comparator =
-          Comparator.comparing(Customer::getGender, stringComparator)
-              .thenComparing(Customer::getCustomerId, stringComparator);
+          Comparator.comparing(Customer::getGender, stringComparator())
+              .thenComparing(Customer::getCustomerId, stringComparator());
     } else if (SORT_REGION.equalsIgnoreCase(sort)) {
       comparator =
-          Comparator.comparing(Customer::getRegion, stringComparator)
-              .thenComparing(Customer::getCustomerId, stringComparator);
+          Comparator.comparing(Customer::getRegion, stringComparator())
+              .thenComparing(Customer::getCustomerId, stringComparator());
     } else {
-      comparator = Comparator.comparing(Customer::getCustomerId, stringComparator);
+      comparator = Comparator.comparing(Customer::getCustomerId, stringComparator());
     }
 
-    if (DIRECTION_DESC.equalsIgnoreCase(direction)) {
-      return comparator.reversed();
-    }
+    return DIRECTION_DESC.equalsIgnoreCase(direction) ? comparator.reversed() : comparator;
+  }
 
-    return comparator;
+  private Comparator<String> stringComparator() {
+    return Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER);
+  }
+
+  private Comparator<Integer> intComparator() {
+    return Comparator.nullsLast(Comparator.naturalOrder());
   }
 }

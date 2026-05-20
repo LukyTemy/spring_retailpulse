@@ -2,20 +2,45 @@ package cz.mendelu.ea.config;
 
 import java.util.ArrayList;
 import java.util.List;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
 
-@AllArgsConstructor
-@Getter
 public class Principal {
 
-  String username;
+  private final String username;
 
-  String name;
+  private final String name;
 
-  String email;
+  private final String email;
 
-  List<String> roles = new ArrayList<>();
+  private final List<String> roles;
 
-  PricingPlan pricingPlan;
+  private final PricingPlan pricingPlan;
+
+  public Principal(
+      String username, String name, String email, List<String> roles, PricingPlan pricingPlan) {
+    this.username = username;
+    this.name = name;
+    this.email = email;
+    this.roles = roles == null ? new ArrayList<>() : roles;
+    this.pricingPlan = pricingPlan;
+  }
+
+  public String getUsername() {
+    return username;
+  }
+
+  public String getName() {
+    return name;
+  }
+
+  public String getEmail() {
+    return email;
+  }
+
+  public List<String> getRoles() {
+    return roles;
+  }
+
+  public PricingPlan getPricingPlan() {
+    return pricingPlan;
+  }
 }

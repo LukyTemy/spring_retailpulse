@@ -1,19 +1,23 @@
 package cz.mendelu.ea.config;
 
 import java.util.List;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
 
-@AllArgsConstructor
-@Getter
-enum PricingPlan {
+public enum PricingPlan {
   BASIC(10),
   PRO(100);
 
   private final int rateLimit;
 
-  static PricingPlan forRoles(List<String> roles) {
-    if (roles.contains("SUPERADMIN")) {
+  PricingPlan(int rateLimit) {
+    this.rateLimit = rateLimit;
+  }
+
+  public int getRateLimit() {
+    return rateLimit;
+  }
+
+  public static PricingPlan forRoles(List<String> roles) {
+    if (roles != null && roles.contains("SUPERADMIN")) {
       return PRO;
     }
     return BASIC;

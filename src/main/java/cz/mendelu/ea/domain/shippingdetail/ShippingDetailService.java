@@ -43,10 +43,6 @@ public class ShippingDetailService {
     return Pagination.page(shippingDetails, page);
   }
 
-  public int normalizePage(int page) {
-    return Pagination.normalizePage(page);
-  }
-
   @Cacheable(value = "shippingDetail", key = "#id")
   public Optional<ShippingDetail> getShippingDetail(Long id) {
     return repository.findDetailedById(id);
@@ -80,6 +76,10 @@ public class ShippingDetailService {
     repository.deleteById(id);
   }
 
+  public int normalizePage(int page) {
+    return Pagination.normalizePage(page);
+  }
+
   private boolean matchesSearch(ShippingDetail shippingDetail, String search) {
     if (search == null || search.isBlank()) {
       return true;
@@ -98,32 +98,39 @@ public class ShippingDetailService {
   }
 
   private Comparator<ShippingDetail> shippingDetailComparator(String sort, String direction) {
-    Comparator<String> stringComparator = Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER);
-    Comparator<Long> longComparator = Comparator.nullsLast(Comparator.naturalOrder());
-    Comparator<Integer> intComparator = Comparator.nullsLast(Comparator.naturalOrder());
-    Comparator<Double> doubleComparator = Comparator.nullsLast(Comparator.naturalOrder());
     Comparator<ShippingDetail> comparator;
-
     if (SORT_DELIVERY_TIME.equalsIgnoreCase(sort)) {
       comparator =
-          Comparator.comparing(ShippingDetail::getDeliveryTimeDays, intComparator)
-              .thenComparing(ShippingDetail::getShippingDetailId, longComparator);
+          Comparator.comparing(ShippingDetail::getDeliveryTimeDays, intComparator())
+              .thenComparing(ShippingDetail::getShippingDetailId, longComparator());
     } else if (SORT_SHIPPING_COST.equalsIgnoreCase(sort)) {
       comparator =
-          Comparator.comparing(ShippingDetail::getShippingCost, doubleComparator)
-              .thenComparing(ShippingDetail::getShippingDetailId, longComparator);
+          Comparator.comparing(ShippingDetail::getShippingCost, doubleComparator())
+              .thenComparing(ShippingDetail::getShippingDetailId, longComparator());
     } else if (SORT_RETURNED.equalsIgnoreCase(sort)) {
       comparator =
-          Comparator.comparing(ShippingDetail::getReturned, stringComparator)
-              .thenComparing(ShippingDetail::getShippingDetailId, longComparator);
+          Comparator.comparing(ShippingDetail::getReturned, stringComparator())
+              .thenComparing(ShippingDetail::getShippingDetailId, longComparator());
     } else {
-      comparator = Comparator.comparing(ShippingDetail::getShippingDetailId, longComparator);
+      comparator = Comparator.comparing(ShippingDetail::getShippingDetailId, longComparator());
     }
 
-    if (DIRECTION_DESC.equalsIgnoreCase(direction)) {
-      return comparator.reversed();
-    }
+    return DIRECTION_DESC.equalsIgnoreCase(direction) ? comparator.reversed() : comparator;
+  }
 
-    return comparator;
+  private Comparator<String> stringComparator() {
+    return Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER);
+  }
+
+  private Comparator<Long> longComparator() {
+    return Comparator.nullsLast(Comparator.naturalOrder());
+  }
+
+  private Comparator<Integer> intComparator() {
+    return Comparator.nullsLast(Comparator.naturalOrder());
+  }
+
+  private Comparator<Double> doubleComparator() {
+    return Comparator.nullsLast(Comparator.naturalOrder());
   }
 }

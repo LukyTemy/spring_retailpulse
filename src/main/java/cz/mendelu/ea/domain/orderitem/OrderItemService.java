@@ -41,10 +41,6 @@ public class OrderItemService {
     return Pagination.page(orderItems, page);
   }
 
-  public int normalizePage(int page) {
-    return Pagination.normalizePage(page);
-  }
-
   @Cacheable(value = "orderItem", key = "#id")
   public Optional<OrderItem> getOrderItem(Long id) {
     return repository.findDetailedById(id);
@@ -73,6 +69,10 @@ public class OrderItemService {
     repository.deleteById(id);
   }
 
+  public int normalizePage(int page) {
+    return Pagination.normalizePage(page);
+  }
+
   private boolean matchesSearch(OrderItem orderItem, String search) {
     if (search == null || search.isBlank()) {
       return true;
@@ -93,27 +93,31 @@ public class OrderItemService {
   }
 
   private Comparator<OrderItem> orderItemComparator(String sort, String direction) {
-    Comparator<Long> longComparator = Comparator.nullsLast(Comparator.naturalOrder());
-    Comparator<Integer> intComparator = Comparator.nullsLast(Comparator.naturalOrder());
-    Comparator<Double> doubleComparator = Comparator.nullsLast(Comparator.naturalOrder());
     Comparator<OrderItem> comparator;
-
     if (SORT_QUANTITY.equalsIgnoreCase(sort)) {
       comparator =
-          Comparator.comparing(OrderItem::getQuantity, intComparator)
-              .thenComparing(OrderItem::getOrderItemId, longComparator);
+          Comparator.comparing(OrderItem::getQuantity, intComparator())
+              .thenComparing(OrderItem::getOrderItemId, longComparator());
     } else if (SORT_TOTAL_AMOUNT.equalsIgnoreCase(sort)) {
       comparator =
-          Comparator.comparing(OrderItem::getTotalAmount, doubleComparator)
-              .thenComparing(OrderItem::getOrderItemId, longComparator);
+          Comparator.comparing(OrderItem::getTotalAmount, doubleComparator())
+              .thenComparing(OrderItem::getOrderItemId, longComparator());
     } else {
-      comparator = Comparator.comparing(OrderItem::getOrderItemId, longComparator);
+      comparator = Comparator.comparing(OrderItem::getOrderItemId, longComparator());
     }
 
-    if (DIRECTION_DESC.equalsIgnoreCase(direction)) {
-      return comparator.reversed();
-    }
+    return DIRECTION_DESC.equalsIgnoreCase(direction) ? comparator.reversed() : comparator;
+  }
 
-    return comparator;
+  private Comparator<Integer> intComparator() {
+    return Comparator.nullsLast(Comparator.naturalOrder());
+  }
+
+  private Comparator<Long> longComparator() {
+    return Comparator.nullsLast(Comparator.naturalOrder());
+  }
+
+  private Comparator<Double> doubleComparator() {
+    return Comparator.nullsLast(Comparator.naturalOrder());
   }
 }

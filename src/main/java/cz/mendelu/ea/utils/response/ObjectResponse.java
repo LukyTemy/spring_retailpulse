@@ -1,14 +1,13 @@
 package cz.mendelu.ea.utils.response;
 
 import java.util.function.Function;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
 
-@Getter
-@AllArgsConstructor
 public class ObjectResponse<T> {
 
-  T content;
+  private final T content;
+
+  // Here is place for meta information about content:
+  private final int version; // example of meta information
 
   // factory method
   public static <I, T> ObjectResponse<T> of(I obj, Function<I, T> mapper) {
@@ -16,7 +15,16 @@ public class ObjectResponse<T> {
     return new ObjectResponse<>(mapper.apply(obj), version);
   }
 
-  // Here is place for meta information about content:
+  public ObjectResponse(T content, int version) {
+    this.content = content;
+    this.version = version;
+  }
 
-  int version; // example of meta information
+  public T getContent() {
+    return content;
+  }
+
+  public int getVersion() {
+    return version;
+  }
 }
