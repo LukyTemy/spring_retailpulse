@@ -12,7 +12,10 @@
       </div>
     </div>
 
-    <div v-if="isLoading" class="h-64 bg-surface-elevated rounded-lg border border-hairline animate-pulse"></div>
+    <div v-if="isLoading" class="grid grid-cols-1 md:grid-cols-2 gap-8">
+      <div class="h-64 bg-surface-elevated rounded-lg border border-hairline animate-pulse"></div>
+      <div class="h-64 bg-surface-elevated rounded-lg border border-hairline animate-pulse"></div>
+    </div>
 
     <div v-else-if="customer" class="grid grid-cols-1 md:grid-cols-2 gap-8">
       <div class="bg-surface-elevated p-8 rounded-lg shadow-soft border border-hairline">
@@ -29,6 +32,44 @@
         </div>
       </div>
     </div>
+    <div class="mt-4 bg-surface-elevated p-6 rounded-lg shadow-soft border border-hairline">
+
+      <div v-if="isLoading" class="divide-y divide-hairline">
+        <div v-for="i in 6" :key="i" class="grid items-center grid-cols-[1fr_1fr_1fr_1fr] p-5">
+          <div class="h-4 bg-surface-soft rounded animate-pulse w-full max-w-[120px]"></div>
+          <div class="h-4 bg-surface-soft rounded animate-pulse w-full max-w-[120px]"></div>
+          <div class="h-4 bg-surface-soft rounded animate-pulse w-full max-w-[120px]"></div>
+          <div class="h-4 bg-surface-soft rounded animate-pulse w-full max-w-[120px]"></div>
+        </div>
+      </div>
+
+      <div v-else-if="customer && customer.orders && customer.orders.length">
+        <table class="w-full text-left">
+          <thead>
+            <tr class="text-muted text-xs uppercase tracking-wider">
+              <th class="pb-2">Order ID</th>
+              <th class="pb-2">Date</th>
+              <th class="pb-2">Total</th>
+              <th class="pb-2">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="o in customer.orders"
+              :key="o.orderId"
+              @click="goToOrder(o.orderId)"
+              class="border-t border-hairline hover:bg-surface-soft/50 cursor-pointer"
+            >
+              <td class="py-3 font-mono text-primary font-bold">{{ o.orderId }}</td>
+              <td class="py-3">{{ o.orderDate }}</td>
+              <td class="py-3">${{ o.totalAmount?.toLocaleString() || '0' }}</td>
+              <td class="py-3">{{ o.returned }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div v-else class="text-muted">No orders available.</div>
+    </div>
   </div>
 </template>
 
@@ -41,6 +82,10 @@ const route = useRoute()
 const router = useRouter()
 const customer = ref(null)
 const isLoading = ref(true)
+
+function goToOrder(id) {
+  router.push({ name: 'OrderDetail', params: { id } })
+}
 
 onMounted(async () => {
   try {

@@ -83,12 +83,12 @@ class CustomerServiceUnitTest {
   @Test
   void getCustomerDelegatesToRepository() {
     Customer c1 = new Customer("C1", 30, "Female", "Central");
-    when(repository.findById("C1")).thenReturn(Optional.of(c1));
+    when(repository.findDetailedById("C1")).thenReturn(Optional.of(c1));
 
     Optional<Customer> result = service.getCustomer("C1");
 
     assertThat(result).contains(c1);
-    verify(repository).findById("C1");
+    verify(repository).findDetailedById("C1");
   }
 
   @Test

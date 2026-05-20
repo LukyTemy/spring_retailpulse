@@ -48,7 +48,7 @@ public class CustomerService {
 
   @Cacheable(value = "customer", key = "#id")
   public Optional<Customer> getCustomer(String id) {
-    return repository.findById(id);
+    return repository.findDetailedById(id);
   }
 
   @CacheEvict(
