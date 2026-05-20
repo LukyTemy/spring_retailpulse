@@ -58,6 +58,9 @@
               v-for="o in customer.orders"
               :key="o.orderId"
               @click="goToOrder(o.orderId)"
+              @keyup.enter="goToOrder(o.orderId)"
+              role="button"
+              tabindex="0"
               class="border-t border-hairline hover:bg-surface-soft/50 cursor-pointer"
             >
               <td class="py-3 font-mono text-primary font-bold">{{ o.orderId }}</td>

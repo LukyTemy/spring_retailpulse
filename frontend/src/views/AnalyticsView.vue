@@ -114,7 +114,7 @@
                 </tr>
               </thead>
               <tbody class="text-on-dark text-[14px]">
-                <tr v-for="customer in topCustomers" :key="customer.customerId" @click="goToCustomer(customer.customerId)" class="border-b border-hairline/50 hover:bg-surface-soft/30 transition-colors cursor-pointer">
+                <tr v-for="customer in topCustomers" :key="customer.customerId" @click="goToCustomer(customer.customerId)" @keyup.enter="goToCustomer(customer.customerId)" role="button" tabindex="0" class="border-b border-hairline/50 hover:bg-surface-soft/30 transition-colors cursor-pointer">
                   <td class="py-4 font-mono text-primary">{{ customer.customerId }}</td>
                   <td class="py-4">{{ customer.orderCount }}</td>
                   <td class="py-4 font-bold text-right">${{ customer.totalSpent.toLocaleString() }}</td>

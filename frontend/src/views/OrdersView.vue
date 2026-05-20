@@ -66,6 +66,9 @@
             v-for="item in virtualOrders"
             :key="item.data.orderId"
             @click="goToDetail(item.data.orderId)"
+            @keyup.enter="goToDetail(item.data.orderId)"
+            role="button"
+            tabindex="0"
             class="grid items-center hover:bg-surface-soft/50 transition-colors text-[14px] cursor-pointer"
             :class="isAdmin ? 'grid-cols-[1.5fr_1.5fr_1fr_1fr_1.5fr_1.5fr]' : 'grid-cols-[1.5fr_1.5fr_1fr_1fr_1.5fr]'"
           >

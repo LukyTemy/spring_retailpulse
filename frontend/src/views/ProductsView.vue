@@ -64,6 +64,9 @@
             v-for="item in virtualProducts" 
             :key="item.data.productId" 
             @click="goToDetail(item.data.productId)" 
+            @keyup.enter="goToDetail(item.data.productId)"
+            role="button"
+            tabindex="0"
             class="grid items-center hover:bg-surface-soft/50 transition-colors text-[14px] cursor-pointer"
             :class="isAdmin ? 'grid-cols-[1.5fr_2fr_1.5fr]' : 'grid-cols-[1.5fr_2fr]'"
           >

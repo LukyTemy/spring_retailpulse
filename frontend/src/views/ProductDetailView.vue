@@ -12,7 +12,7 @@
       </div>
     </div>
 
-    <div v-if="isLoading" class="h-64 bg-surface-elevated rounded-lg border border-hairline animate-pulse"></div>
+    <div v-if="isLoading" class="h-64 max-w-3xl bg-surface-elevated rounded-lg border border-hairline animate-pulse"></div>
 
     <div v-else-if="product" class="grid grid-cols-1 md:grid-cols-2 gap-8">
       <div class="bg-surface-elevated p-8 rounded-lg shadow-soft border border-hairline">

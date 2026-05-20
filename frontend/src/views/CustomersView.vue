@@ -67,6 +67,9 @@
             v-for="item in virtualCustomers"
             :key="item.data.customerId"
             @click="goToDetail(item.data.customerId)"
+            @keyup.enter="goToDetail(item.data.customerId)"
+            role="button"
+            tabindex="0"
             class="grid items-center hover:bg-surface-soft/50 transition-colors text-[14px] cursor-pointer"
             :class="isAdmin ? 'grid-cols-[1.5fr_1.5fr_1fr_1.5fr]' : 'grid-cols-[1.5fr_1.5fr_1fr]'"
           >
