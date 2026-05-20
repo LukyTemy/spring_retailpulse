@@ -115,7 +115,7 @@
     <ConfirmModal
       :isOpen="isDeleteModalOpen"
       title="Delete Product"
-      :message="`Are you sure you want to permanently delete product ${idToDelete}? All associated data will be removed.`"
+      message="Are you sure you want to permanently delete this product?"
       @cancel="cancelDelete"
       @confirm="executeDelete"
     />
@@ -131,6 +131,7 @@ import { hasRole } from '../auth'
 import ProductModal from '../components/ProductModal.vue'
 import ConfirmModal from '../components/ConfirmModal.vue'
 import SortArrows from '../components/SortArrows.vue'
+import { useToast } from '../toast'
 
 const router = useRouter()
 const products = ref([])
@@ -147,6 +148,7 @@ const direction = ref('asc')
 
 const isAdmin = computed(() => hasRole('SUPERADMIN'))
 const hasNextPage = computed(() => products.value.length === pageSize)
+const { addToast } = useToast()
 
 const { list: virtualProducts, containerProps, wrapperProps } = useVirtualList(
   products,
@@ -219,8 +221,10 @@ const handleSave = async (formData, isEdit) => {
   try {
     if (isEdit) {
       await api.put(`/products/${formData.productId}`, { category: formData.category })
+      addToast('Product updated successfully.', 'success')
     } else {
       await api.post(`/products`, { category: formData.category })
+      addToast('Product created successfully.', 'success')
     }
     await fetchProducts()
   } catch (error) {
@@ -241,6 +245,7 @@ const executeDelete = async () => {
   try {
     await api.delete(`/products/${idToDelete.value}`)
     await fetchProducts()
+    addToast('Product deleted successfully.', 'success')
   } catch (error) {
   } finally {
     cancelDelete()

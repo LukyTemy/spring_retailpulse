@@ -1,14 +1,20 @@
 <template>
   <div class="space-y-8">
-    <div class="flex items-center gap-6">
-      <button @click="router.back()" class="w-12 h-12 bg-surface-elevated hover:bg-surface-soft border border-hairline rounded-md flex items-center justify-center text-muted hover:text-on-dark transition-colors">
+    <div class="flex items-center gap-6 justify-between">
+      <div class="flex gap-4">
+        <button @click="router.back()" class="w-12 h-12 my-auto bg-surface-elevated hover:bg-surface-soft border border-hairline rounded-md flex items-center justify-center text-muted hover:text-on-dark transition-colors">
         <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
         </svg>
-      </button>
-      <div>
-        <h1 class="text-on-dark text-[28px] md:text-[40px] font-bold tracking-tight uppercase">Order Details</h1>
-        <p class="text-muted text-sm uppercase tracking-widest mt-1">{{ route.params.id }}</p>
+        </button>
+        <div>
+          <h1 class="text-on-dark text-[28px] md:text-[40px] font-bold tracking-tight uppercase">Order Details</h1>
+          <p class="text-muted text-sm uppercase tracking-widest mt-1">{{ route.params.id }}</p>
+        </div>
+      </div>
+      <div v-if="isAdmin && !isLoading" class="flex items-center gap-3">
+        <button v-if="order && order.returned !== 'Yes'" @click="confirmReturn" class="bg-warning/10 text-warning h-10 px-4 rounded-md text-sm font-bold hover:bg-warning/20">Return</button>
+        <button v-if="order && order.returned !== 'Cancelled'" @click="confirmCancel" class="bg-error/10 text-error h-10 px-4 rounded-md text-sm font-bold hover:bg-error/20">Cancel</button>
       </div>
     </div>
 
@@ -159,18 +165,42 @@
       </div>
     </div>
     
+    <ConfirmModal
+      :isOpen="isReturnModalOpen"
+      title="Return Order"
+      message="Are you sure you want to mark this order as returned?"
+      @cancel="() => { isReturnModalOpen = false }"
+      @confirm="executeReturn"
+    />
+
+    <ConfirmModal
+      :isOpen="isCancelModalOpen"
+      title="Cancel Order"
+      message="Are you sure you want to cancel this order?"
+      @cancel="() => { isCancelModalOpen = false }"
+      @confirm="executeCancel"
+    />
+
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import api from '../api'
+
+import { hasRole } from '../auth'
+import ConfirmModal from '../components/ConfirmModal.vue'
+import { useToast } from '../toast'
 
 const route = useRoute()
 const router = useRouter()
 const order = ref(null)
 const isLoading = ref(true)
+const isReturnModalOpen = ref(false)
+const isCancelModalOpen = ref(false)
+const isAdmin = computed(() => hasRole('SUPERADMIN'))
+const { addToast } = useToast()
 
 const goToProduct = (id) => {
   if (!id) return
@@ -191,4 +221,37 @@ onMounted(async () => {
     isLoading.value = false
   }
 })
+
+const confirmReturn = () => {
+  isReturnModalOpen.value = true
+}
+
+const confirmCancel = () => {
+  isCancelModalOpen.value = true
+}
+
+const executeReturn = async () => {
+  try {
+    await api.put(`/orders/${route.params.id}/return`)
+    const res = await api.get(`/orders/${route.params.id}`)
+    order.value = res.data.content || res.data
+    addToast('Order marked as returned.', 'success')
+  } catch (err) {
+  } finally {
+    isReturnModalOpen.value = false
+  }
+}
+
+const executeCancel = async () => {
+  try {
+    await api.put(`/orders/${route.params.id}/cancel`)
+    const res = await api.get(`/orders/${route.params.id}`)
+    order.value = res.data.content || res.data
+    addToast('Order cancelled successfully.', 'success')
+  } catch (err) {
+  } finally {
+    isCancelModalOpen.value = false
+  }
+}
+
 </script>
