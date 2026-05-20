@@ -233,7 +233,7 @@ const handleSave = async (formData, isEdit) => {
       await api.put(`/customers/${formData.customerId}`, request)
       addToast('Customer updated successfully.', 'success')
     } else {
-      await api.post(`/customers/${formData.customerId}`, request)
+      await api.post(`/customers`, request)
       addToast('Customer created successfully.', 'success')
     }
     await fetchCustomers()
