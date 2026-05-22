@@ -2,13 +2,14 @@ package cz.mendelu.ea.config;
 
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
-public class OpenApiConfig {
+public class OpenAPIConfig {
 
   @Bean
   public OpenAPI customOpenAPI() {
@@ -23,6 +24,11 @@ public class OpenApiConfig {
 
     return new OpenAPI()
         .components(components)
-        .addSecurityItem(new SecurityRequirement().addList("bearerAuth"));
+        .addSecurityItem(new SecurityRequirement().addList("bearerAuth"))
+        .info(
+            new Info()
+                .title("RetailPulse")
+                .description("Complete API documentation for the RetailPulse application.")
+                .version("1.0.0"));
   }
 }
