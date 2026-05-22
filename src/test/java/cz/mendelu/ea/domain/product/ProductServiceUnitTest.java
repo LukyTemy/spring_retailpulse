@@ -34,7 +34,7 @@ class ProductServiceUnitTest {
   void getProductsReturnsFirstPageWithTenProducts() {
     when(repository.findAll()).thenReturn(products(12));
 
-    List<Product> result = service.getProducts(1, null, "productId", "asc");
+    List<Product> result = service.getProducts(1, null, "productId", "asc").items;
 
     assertThat(result)
         .extracting(Product::getProductId)
@@ -46,7 +46,7 @@ class ProductServiceUnitTest {
   void getProductsReturnsSecondPage() {
     when(repository.findAll()).thenReturn(products(12));
 
-    List<Product> result = service.getProducts(2, null, "productId", "asc");
+    List<Product> result = service.getProducts(2, null, "productId", "asc").items;
 
     assertThat(result).extracting(Product::getProductId).containsExactly("P11", "P12");
     verify(repository).findAll();
@@ -59,8 +59,8 @@ class ProductServiceUnitTest {
     Product p3 = product("ABC-3", "Books");
     when(repository.findAll()).thenReturn(List.of(p1, p2, p3));
 
-    List<Product> categoryResult = service.getProducts(1, "electro", "productId", "asc");
-    List<Product> idResult = service.getProducts(1, "abc", "productId", "asc");
+    List<Product> categoryResult = service.getProducts(1, "electro", "productId", "asc").items;
+    List<Product> idResult = service.getProducts(1, "abc", "productId", "asc").items;
 
     assertThat(categoryResult).containsExactly(p1);
     assertThat(idResult).containsExactly(p3);
@@ -74,7 +74,7 @@ class ProductServiceUnitTest {
     Product p3 = product("P3", "Home");
     when(repository.findAll()).thenReturn(List.of(p1, p2, p3));
 
-    List<Product> result = service.getProducts(1, null, "category", "desc");
+    List<Product> result = service.getProducts(1, null, "category", "desc").items;
 
     assertThat(result)
         .extracting(Product::getCategory)
@@ -86,7 +86,7 @@ class ProductServiceUnitTest {
   void getProductsNormalizesInvalidPage() {
     when(repository.findAll()).thenReturn(products(2));
 
-    List<Product> result = service.getProducts(0, null, "productId", "asc");
+    List<Product> result = service.getProducts(0, null, "productId", "asc").items;
 
     assertThat(result).extracting(Product::getProductId).containsExactly("P01", "P02");
     assertThat(service.normalizePage(0)).isEqualTo(1);

@@ -31,7 +31,8 @@ public class ProductService {
   }
 
   @Cacheable(value = "products", key = "{#page, #search, #sort, #direction}")
-  public List<Product> getProducts(int page, String search, String sort, String direction) {
+  public Pagination.PagedResult<Product> getProducts(
+      int page, String search, String sort, String direction) {
     int normalizedPage = normalizePage(page);
 
     List<Product> products =
@@ -40,7 +41,7 @@ public class ProductService {
             .sorted(productComparator(sort, direction))
             .toList();
 
-    return Pagination.page(products, normalizedPage);
+    return Pagination.pageWithCount(products, normalizedPage);
   }
 
   public int normalizePage(int page) {

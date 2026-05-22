@@ -70,10 +70,9 @@ public class OrderController {
     }
 
     int normalizedPage = orderService.normalizePage(page);
+    var pagedResult = orderService.getOrders(normalizedPage, search, sort, direction);
     return ArrayResponse.of(
-        orderService.getOrders(normalizedPage, search, sort, direction),
-        orderMapper::toResponse,
-        normalizedPage);
+        pagedResult.items, orderMapper::toResponse, normalizedPage, pagedResult.totalElements);
   }
 
   @GetMapping(value = "/{id}", produces = "application/json")

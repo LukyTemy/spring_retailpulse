@@ -63,10 +63,9 @@ public class ProductController {
     }
 
     int normalizedPage = productService.normalizePage(page);
+    var pagedResult = productService.getProducts(normalizedPage, search, sort, direction);
     return ArrayResponse.of(
-        productService.getProducts(normalizedPage, search, sort, direction),
-        productMapper::toResponse,
-        normalizedPage);
+        pagedResult.items, productMapper::toResponse, normalizedPage, pagedResult.totalElements);
   }
 
   @GetMapping(value = "/{id}", produces = "application/json")

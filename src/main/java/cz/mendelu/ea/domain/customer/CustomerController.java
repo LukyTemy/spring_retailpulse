@@ -63,10 +63,9 @@ public class CustomerController {
     }
 
     int normalizedPage = customerService.normalizePage(page);
+    var pagedResult = customerService.getCustomers(normalizedPage, search, sort, direction);
     return ArrayResponse.of(
-        customerService.getCustomers(normalizedPage, search, sort, direction),
-        customerMapper::toResponse,
-        normalizedPage);
+        pagedResult.items, customerMapper::toResponse, normalizedPage, pagedResult.totalElements);
   }
 
   @GetMapping(value = "/{id}", produces = "application/json")

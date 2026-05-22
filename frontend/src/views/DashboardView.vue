@@ -157,9 +157,9 @@ const fetchData = async () => {
       api.get('/products')
     ])
 
-    totalCustomers.value = customersRes.data.count || 0
-    totalOrders.value = ordersRes.data.count || 0
-    totalProducts.value = productsRes.data.count || 0
+    totalCustomers.value = customersRes.data.totalCount || 0
+    totalOrders.value = ordersRes.data.totalCount || 0
+    totalProducts.value = productsRes.data.totalCount || 0
   } catch (error) {
     console.error("Dashboard Fetch Error:", error)
   } finally {

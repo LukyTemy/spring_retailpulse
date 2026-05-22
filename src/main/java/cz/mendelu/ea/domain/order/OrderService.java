@@ -34,14 +34,15 @@ public class OrderService {
   }
 
   @Cacheable(value = "orders", key = "{#page, #search, #sort, #direction}")
-  public List<Order> getOrders(int page, String search, String sort, String direction) {
+  public Pagination.PagedResult<Order> getOrders(
+      int page, String search, String sort, String direction) {
     List<Order> orders =
         getAllOrders().stream()
             .filter(order -> matchesSearch(order, search))
             .sorted(orderComparator(sort, direction))
             .toList();
 
-    return Pagination.page(orders, page);
+    return Pagination.pageWithCount(orders, page);
   }
 
   @Cacheable(value = "order", key = "#id")

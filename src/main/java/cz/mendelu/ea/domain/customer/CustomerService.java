@@ -32,14 +32,15 @@ public class CustomerService {
   }
 
   @Cacheable(value = "customers", key = "{#page, #search, #sort, #direction}")
-  public List<Customer> getCustomers(int page, String search, String sort, String direction) {
+  public Pagination.PagedResult<Customer> getCustomers(
+      int page, String search, String sort, String direction) {
     List<Customer> customers =
         getAllCustomers().stream()
             .filter(customer -> matchesSearch(customer, search))
             .sorted(customerComparator(sort, direction))
             .toList();
 
-    return Pagination.page(customers, page);
+    return Pagination.pageWithCount(customers, page);
   }
 
   @Cacheable(value = "customer", key = "#id")
