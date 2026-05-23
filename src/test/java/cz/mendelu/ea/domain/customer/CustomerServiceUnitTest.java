@@ -30,7 +30,7 @@ class CustomerServiceUnitTest {
   void getCustomersReturnsRequestedPage() {
     when(repository.findAll()).thenReturn(customers(12));
 
-    List<Customer> result = service.getCustomers(2, null, "customerId", "asc");
+    List<Customer> result = service.getCustomers(2, null, "customerId", "asc").items;
 
     assertThat(result).extracting(Customer::getCustomerId).containsExactly("C11", "C12");
     assertThat(service.normalizePage(0)).isEqualTo(1);
@@ -44,9 +44,9 @@ class CustomerServiceUnitTest {
     Customer c3 = new Customer("VIP-3", 51, "Female", "West");
     when(repository.findAll()).thenReturn(List.of(c1, c2, c3));
 
-    List<Customer> regionResult = service.getCustomers(1, "cent", "customerId", "asc");
-    List<Customer> idResult = service.getCustomers(1, "vip", "customerId", "asc");
-    List<Customer> ageResult = service.getCustomers(1, "45", "customerId", "asc");
+    List<Customer> regionResult = service.getCustomers(1, "cent", "customerId", "asc").items;
+    List<Customer> idResult = service.getCustomers(1, "vip", "customerId", "asc").items;
+    List<Customer> ageResult = service.getCustomers(1, "45", "customerId", "asc").items;
 
     assertThat(regionResult).containsExactly(c1);
     assertThat(idResult).containsExactly(c3);
@@ -61,7 +61,7 @@ class CustomerServiceUnitTest {
     Customer c3 = new Customer("C3", 22, "Female", "West");
     when(repository.findAll()).thenReturn(List.of(c1, c2, c3));
 
-    List<Customer> result = service.getCustomers(1, null, "age", "desc");
+    List<Customer> result = service.getCustomers(1, null, "age", "desc").items;
 
     assertThat(result).extracting(Customer::getCustomerId).containsExactly("C2", "C1", "C3");
     verify(repository).findAll();
@@ -74,7 +74,7 @@ class CustomerServiceUnitTest {
     Customer c3 = new Customer("C3", 22, "Female", "Atlantic");
     when(repository.findAll()).thenReturn(List.of(c1, c2, c3));
 
-    List<Customer> result = service.getCustomers(1, null, "region", "asc");
+    List<Customer> result = service.getCustomers(1, null, "region", "asc").items;
 
     assertThat(result).extracting(Customer::getCustomerId).containsExactly("C3", "C1", "C2");
     verify(repository).findAll();
@@ -83,12 +83,12 @@ class CustomerServiceUnitTest {
   @Test
   void getCustomerDelegatesToRepository() {
     Customer c1 = new Customer("C1", 30, "Female", "Central");
-    when(repository.findById("C1")).thenReturn(Optional.of(c1));
+    when(repository.findDetailedById("C1")).thenReturn(Optional.of(c1));
 
     Optional<Customer> result = service.getCustomer("C1");
 
     assertThat(result).contains(c1);
-    verify(repository).findById("C1");
+    verify(repository).findDetailedById("C1");
   }
 
   @Test

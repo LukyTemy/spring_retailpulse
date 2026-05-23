@@ -1,6 +1,19 @@
 # Projektová implementace: RetailPulse Analytics
 
-Tento dokument nastiňuje konkrétní technickou implementaci projektu E-commerce Sales Tracker, zmapovanou specificky pro požadavky předmětu Enterprise Applications (LS 2025/2026).
+RetailPulse Analytics je studentská implementace analytické platformy pro e‑commerce, určená k demonstraci návrhu datové architektury, výpočtů obchodní logiky a vizualizací. Aplikace zpracovává prodejní data (CSV) do relační databáze a poskytuje REST API a webový dashboard pro přehled metrik jako CLV, regionální ziskovost nebo riziko vrácení.
+
+Tento dokument popisuje technickou implementaci přizpůsobenou pro požadavky předmětu Enterprise Applications (LS 2025/2026).
+
+
+## Hlavní funkce aplikace
+
+- Analytika: regionální ziskovost, časové řady prodeje, Customer Lifetime Value (CLV), analýza vratek a rizika, přehled top zákazníků.
+- Produkty: výpis produktů s vyhledáváním v polích (obsahové porovnání), filtrováním a stránkováním; vytváření / úprava / mazání produktů; detail produktu s historickými prodeji.
+- Objednávky: vyhledávání a řazení objednávek; detail objednávky s položkami, platbami a informacemi o dopravě; akce: vytvořit, vrátit, zrušit.
+- Zákazníci: správa zákazníků (vytvoření / úprava / smazání); historie objednávek a metriky CLV; segmentace a export top zákazníků (export je plánovaná funkce, nemusí být v aktuální verzi).
+- Globálně: plně klikatelné řádky tabulek, klávesová přístupnost (Tab + Enter), filtrování a pokročilé řazení v tabulkách.
+
+Poznámka: `README` může zaostat za rychlými změnami UI; nejrychlejší ověření je spustit frontend lokálně a prozkoumat dashboard a seznamy.
 
 **Dataset:** [E-commerce Sales Transactions Dataset](https://www.kaggle.com/datasets/miadul/e-commerce-sales-transactions-dataset)
 
@@ -32,15 +45,14 @@ Pro splnění požadavku na normalizaci a komplexitu bylo ploché CSV rozděleno
 
 ---
 
-## 📥 Skript pro import dat
+## 📥 Import dat
 
-Třída `CsvImportService.java` bude implementována pomocí knihovny OpenCSV.
+Import dat probíhá automaticky při startu aplikace pomocí třídy `DataImporter` (implementováno v `src/main/java/.../utils/data/DataImporter.java`). Import používá OpenCSV a čte `sales.csv`.
 
-* **Funkcionalita:** Zpracovává 34 500 řádků z datasetu E-commerce.
-* **Logika:**
-    * Čte řádek jako pole typu `String`.
-    * Kontroluje, zda `Customer` nebo `Product` již existuje v lokální struktuře `HashMap`, aby se zabránilo duplicitním zápisům do databáze (princip DRY).
-    * Dávkově ukládá entity každých 1 000 řádků pro optimalizaci paměťového výkonu.
+Funkce importéru:
+- Načítá CSV řádek po řádku, mapuje zákazníky, produkty, objednávky, položky objednávek a detaily dopravy.
+- Používá jednoduché cache (HashMap) během běhu pro snížení duplicitních zápisů.
+- Import je idempotentní vůči již existujícím objednávkám (přeskakuje již uložené `order_id`).
 
 ---
 
@@ -74,40 +86,92 @@ Dokumentace poskytována přes Swagger/OpenAPI na adrese `/swagger-ui.html`.
 * `GET /analytics/clv/{customerId}` – Vrací predikci CLV pro konkrétního zákazníka.
 * `GET /analytics/seasonal-trends` – Vrací exponenciální klouzavé průměry pro analýzu sezónnosti.
 
-### Product & Order Management
+### Správa produktů, zákazníků a objednávek (backend controllery)
 
-* `GET /products` – Vypíše všechny produkty (s využitím Caching).
-* `GET /products/{id}` – Získá detaily konkrétního produktu.
-* `POST /products` – Přidá nový produkt do katalogu.
-* `PUT /products/{id}` – Aktualizuje cenu nebo kategorii.
-* `DELETE /products/{id}` – Odstraní produkt.
-* `GET /orders/{id}` – Zobrazí detaily objednávky.
-* `POST /orders` – Vytvoří novou objednávku.
-* `PUT /orders/{id}/return` – Aktualizuje stav vrácení.
-* `DELETE /orders/{id}` – Zruší/Odstraní objednávku.
-* `POST /import/trigger` – Ručně spustí proces importu CSV.
+Níže uvedené endpointy jsou implementovány v backend controllerech (cesty odpovídají zdrojovému kódu):
+
+**Produkty** (`/products`)
+- `GET /products` — Výpis produktů. Parametry dotazu: `page`, `search`, `sort`, `direction`.
+- `GET /products/{id}` — Získat detail produktu.
+- `POST /products` — Vytvořit nový produkt.
+- `PUT /products/{id}` — Aktualizovat produkt.
+- `DELETE /products/{id}` — Smazat produkt.
+
+**Zákazníci** (`/customers`)
+- `GET /customers` — Výpis zákazníků. Parametry dotazu: `page`, `search`, `sort`, `direction`.
+- `GET /customers/{id}` — Získat detail zákazníka.
+- `POST /customers/{id}` — Vytvořit nového zákazníka (controller očekává id v cestě a nastaví ho na entitě).
+- `PUT /customers/{id}` — Aktualizovat zákazníka.
+- `DELETE /customers/{id}` — Smazat zákazníka.
+
+**Objednávky** (`/orders`)
+- `GET /orders` — Výpis objednávek. Parametry dotazu: `page`, `search`, `sort`, `direction`.
+- `GET /orders/{id}` — Získat detail objednávky.
+- `POST /orders/{id}` — Vytvořit objednávku (controller očekává id objednávky v cestě).
+- `PUT /orders/{id}` — Aktualizovat objednávku.
+- `PUT /orders/{id}/return` — Označit objednávku jako vrácenou.
+- `PUT /orders/{id}/cancel` — Zrušit objednávku.
+- `DELETE /orders/{id}` — Smazat objednávku.
+
+**Položky objednávek** (`/order-items`)
+- `GET /order-items` — Výpis položek objednávek. Parametry dotazu: `page`, `search`, `sort`, `direction`.
+- `GET /order-items/{id}` — Získat položku objednávky.
+- `POST /order-items` — Vytvořit položku objednávky.
+- `PUT /order-items/{id}` — Aktualizovat položku objednávky.
+- `DELETE /order-items/{id}` — Smazat položku objednávky.
+
+**Dodací údaje** (`/shipping-details`)
+- `GET /shipping-details` — Výpis dodacích údajů.
+- `GET /shipping-details/{id}` — Získat detail dopravy podle id.
+- `GET /shipping-details/order/{orderId}` — Získat dodací údaje pro konkrétní objednávku.
+- `POST /shipping-details` — Vytvořit dodací údaje.
+- `PUT /shipping-details/{id}` — Aktualizovat dodací údaje.
+- `DELETE /shipping-details/{id}` — Smazat dodací údaje.
+
+**Uživatelé** (`/users`)
+- `GET /users` — Výpis uživatelů. Parametry dotazu: `page`, `search`, `sort`, `direction`.
+- `GET /users/{id}` — Získat uživatele.
+- `POST /users` — Vytvořit uživatele.
+- `PUT /users/{id}` — Aktualizovat uživatele.
+- `DELETE /users/{id}` — Smazat uživatele.
+
+Poznámky:
+- `AnalyticsController` poskytuje více endpointů pouze pro čtení pod `/analytics` (viz sekce Analytics výše).
+- Import dat probíhá automaticky při spuštění aplikace skrze `DataImporter`, který čte `sales.csv`.
+- Některé endpointy vyžadují autentizaci a jsou omezeny rychlostí — konfigurace viz `SecurityConfig` a `RateLimitingService`. Limitace jsou řízeny podle `PricingPlan`: `BASIC` = 10 požadavků/min, `PRO` = 100 požadavků/min.
 
 ---
 
 ## 🔒 Bezpečnost a zajištění kvality
 
-* **OAuth2/Keycloak:** Všechny endpointy `/analytics/**` vyžadují roli `ADMIN`. Frontend obsahuje autentizaci přes OAuth propojenou s tabulkou `users`.
-* **DDoS & Caching:** Bucket4j omezuje uživatele na 50 požadavků za minutu. Anotace `@Cacheable` se používá na analytických endpointech s vysokou návštěvností.
+* **OAuth2/Keycloak:** Endpointy `/analytics/**` vyžadují role `SUPERADMIN` nebo `OFFICER` (viz `SecurityConfig`). Frontend používá Keycloak (konfigurace viz `frontend/src/auth.js`) a tabulka `users` obsahuje `keycloak_id` pro mapování uživatelů.
+* **Poznámka k oprávněním:** Všechny operace, které mění stav zdroje (např. create, update, delete, return, cancel), vyžadují roli `SUPERADMIN`. Čtení (GET) může být povoleno i pro roli `OFFICER` tam, kde to `SecurityConfig` explicitně dovoluje.
+* **Poznámka k implementaci:** V konfigurační třídě `SecurityConfig` je v aktuální verzi použito `requestMatchers("/analytics/**")` — může se jednat o překlep (očekává se `/analytics/**`). Pokud narazíte na problémy s přístupovými právy k analytickým endpointům, zkontrolujte tuto konfiguraci.
+* **DDoS & Caching:** Rate limiting je realizován pomocí Bucket4j a limity jsou definovány v `PricingPlan` (BASIC = 10 pož./min, PRO = 100 pož./min). Anotace `@Cacheable` se používá na více servisních metodách (např. produkty, objednávky, uživatelé, shipping details) pro snížení zátěže a zrychlení odpovědí.
 * **Testování:**
     * **Unit:** JUnit 5 pro všech 7 výpočtů v Javě.
-    * **Integration:** RestAssured testy pro všech 17+ endpointů.
+   * **Integration:** RestAssured integrační testy pokrývající hlavní endpointy (viz testy v `src/test/java`).
     * **Performance:** JMeter testy pro simulaci zátěže, validaci aplikační cache a ověření funkčnosti rate-limitingu.
 
 ### 📊 Výsledky testování pomocí JMeter
 
-Pomocí programu JMeter byly otestovány dvě důležité funkcionality tohoto projektu: Cache a Rate Limit
+Níže jsou dvě klíčová pozorování z JMeter zátěžových testů: ověření caching vrstvy a chování rate-limitu.
 
-1. **Ověření aplikační cache (`/products`, `/orders` , `/customers`):**   
-   <img src="jmeter/cache_graph.png" alt="Zátěžové testy - Ověření Cache" width="900">
+1) Ověření aplikační cache (`/products`, `/orders`, `/customers`)
 
-2. **Ověření funkčnosti Rate Limit (`/customers`):**
-   
-   ![Zátěžové testy - Ověření Rate Limiting](jmeter/rate_limit.png)
+- Co obrázek ukazuje: osa X představuje pořadí požadavků (1., 2., 3., ...), osa Y latenci v ms. První požadavek je "cold" (bez cache) a trvá relativně dlouho. Následující paralelní/sekvenční (2., 3., …) požadavky jsou díky `@Cacheable` a mezipaměti výrazně rychlejší — viditelný pokles latence a stabilní nízké časy odpovědí.
+- Interpretace: cache snižuje latenci a zátěž backendu zejména pro opakované čtení stejných zdrojů.
+
+   <img src="jmeter/cache_graph.png" alt="Cache: první požadavek je pomalejší, následné jsou výrazně rychlejší" width="900">
+
+2) Ověření funkčnosti Rate Limit (`/customers`)
+
+- Co obrázek ukazuje: na začátku jsou požadavky přijímány normálně až do konfigurovaného limitu (např. `BASIC = 10` pož./min; `PRO = 100` pož./min). Po dosažení tohoto počtu další požadavky jsou odmítnuty — server vrací HTTP 429 (Too Many Requests) a v grafu je to znázorněno prudkým poklesem úspěšných odpovědí a nárůstem chyb.
+- Interpretace: rate limiting (Bucket4j) efektivně brání přetížení — po vyčerpání kvóty jsou opakované požadavky krátkodobě zamítnuty, což chrání systém před DDoS a nerovnoměrným zatížením.
+
+   <img src="jmeter/rate_limit.png" alt="Rate limit: po dosažení limitu další požadavky dostávají HTTP 429" width="900">
+
+Poznámka: hodnoty limitů použité při testu jsou definovány v `PricingPlan` (BASIC = 10 req/min, PRO = 100 req/min). Pro reprodukci testů spusťte JMeter skripty v `jmeter/` s odpovídající konfigurací klientů a concurrency.
 
 ---
 
@@ -115,4 +179,31 @@ Pomocí programu JMeter byly otestovány dvě důležité funkcionality tohoto p
 
 * **DRY & Simple:** Jedna metoda dělá vždy jen jednu věc.
 * **Constraints:** Žádná metoda nepřesahuje 20 řádků nebo 2 úrovně odsazení.
-* **Safety:** Anotace `@RestControllerAdvice` zajišťuje zpracování všech chybových stavů bez nezachycených výjimek.
+
+---
+
+## ⚡ Quick start
+
+- Build and run all services (Postgres, Keycloak, backend, frontend):
+
+   - `docker compose up --build`
+
+- Run backend tests locally:
+
+   - `./gradlew test` (on Windows use `gradlew.bat test`)
+
+- Run JMeter performance tests (optional):
+
+   - Open `jmeter/JMeterTests.jmx` in Apache JMeter and run the plan; see `jmeter/` for configuration and example reports.
+
+## 📝 Notes & clarifications
+
+- Data import: the `DataImporter` reads `src/main/resources/data/sales.csv` on application startup and is idempotent with respect to existing `order_id` values — no manual pre-step required when running the app in a dev environment.
+
+- Tests: Unit and integration tests are included (`src/test/java`). JMeter scripts demonstrate cache and rate-limit behavior but may not cover every single endpoint exhaustively; use the JMeter plan as a starting point to add custom scenarios.
+
+- Security: If you encounter access issues with analytics endpoints, verify `SecurityConfig` request matchers (expecting `/analytics/**`). The README previously referenced `requestMatchers("/analytics/**")` as a possible typo — confirm the configured path matches your runtime environment.
+
+- Performance & load: Rate limiting is configured via Bucket4j and caching via `@Cacheable`. Tuning limits and cache TTLs should be done per-deployment—see `PricingPlan` and cache configuration properties in `application.properties`.
+
+If you'd like, I can also run the test suite and / or bring up the Compose stack to validate runtime behavior next. Which would you prefer?

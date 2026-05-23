@@ -7,8 +7,12 @@ import cz.mendelu.ea.utils.response.ArrayResponse;
 import cz.mendelu.ea.utils.response.ObjectResponse;
 import io.github.bucket4j.Bucket;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -21,6 +25,7 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("products")
 @Validated
 @Tag(name = "Products", description = "CRUD operations for products")
+@SecurityRequirement(name = "bearerAuth")
 public class ProductController {
 
   private final ProductService productService;
@@ -38,7 +43,14 @@ public class ProductController {
 
   @GetMapping(value = "", produces = "application/json")
   @Operation(summary = "List products")
-  @ApiResponses({@ApiResponse(responseCode = "200", description = "Products listed")})
+  @ApiResponses({
+    @ApiResponse(
+        responseCode = "200",
+        description = "Products listed",
+        content =
+            @Content(
+                array = @ArraySchema(schema = @Schema(implementation = ProductResponse.class))))
+  })
   public ArrayResponse<ProductResponse> getProducts(
       @RequestParam(defaultValue = "1") int page,
       @RequestParam(required = false) String search,
@@ -51,20 +63,36 @@ public class ProductController {
     }
 
     int normalizedPage = productService.normalizePage(page);
+    var pagedResult = productService.getProducts(normalizedPage, search, sort, direction);
     return ArrayResponse.of(
-        productService.getProducts(normalizedPage, search, sort, direction),
-        productMapper::toResponse,
-        normalizedPage);
+        pagedResult.items, productMapper::toResponse, normalizedPage, pagedResult.totalElements);
   }
 
   @GetMapping(value = "/{id}", produces = "application/json")
   @Operation(summary = "Get product by id")
   @ApiResponses({
-    @ApiResponse(responseCode = "200", description = "Product found"),
-    @ApiResponse(responseCode = "404", description = "Product not found")
+    @ApiResponse(
+        responseCode = "200",
+        description = "Product found",
+        content = @Content(schema = @Schema(implementation = ProductResponse.class))),
+    @ApiResponse(
+        responseCode = "404",
+        description = "Product not found",
+        content =
+            @Content(
+                schema =
+                    @Schema(implementation = cz.mendelu.ea.utils.response.ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "429",
+        description = "Rate limit exceeded",
+        content =
+            @Content(
+                schema =
+                    @Schema(implementation = cz.mendelu.ea.utils.response.ErrorResponse.class)))
   })
   public ObjectResponse<ProductResponse> getProduct(
-      @PathVariable String id, @AuthenticationPrincipal Jwt jwt) {
+      @PathVariable @io.swagger.v3.oas.annotations.Parameter(description = "Product id") String id,
+      @AuthenticationPrincipal Jwt jwt) {
     Bucket bucket = rateLimitingService.resolveBucket(jwt);
     if (!bucket.tryConsume(1)) {
       throw new RateLimitException();
@@ -78,9 +106,29 @@ public class ProductController {
   @ResponseStatus(HttpStatus.CREATED)
   @Operation(summary = "Create product")
   @ApiResponses({
-    @ApiResponse(responseCode = "201", description = "Product created"),
-    @ApiResponse(responseCode = "400", description = "Validation error")
+    @ApiResponse(
+        responseCode = "201",
+        description = "Product created",
+        content = @Content(schema = @Schema(implementation = ProductResponse.class))),
+    @ApiResponse(
+        responseCode = "400",
+        description = "Validation error",
+        content =
+            @Content(
+                schema =
+                    @Schema(implementation = cz.mendelu.ea.utils.response.ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "429",
+        description = "Rate limit exceeded",
+        content =
+            @Content(
+                schema =
+                    @Schema(implementation = cz.mendelu.ea.utils.response.ErrorResponse.class)))
   })
+  @io.swagger.v3.oas.annotations.parameters.RequestBody(
+      description = "Product create payload",
+      required = true,
+      content = @Content(schema = @Schema(implementation = ProductRequest.class)))
   public ObjectResponse<ProductResponse> createProduct(
       @RequestBody @Valid ProductRequest request, @AuthenticationPrincipal Jwt jwt) {
     Bucket bucket = rateLimitingService.resolveBucket(jwt);
@@ -97,10 +145,36 @@ public class ProductController {
   @ResponseStatus(HttpStatus.ACCEPTED)
   @Operation(summary = "Update product")
   @ApiResponses({
-    @ApiResponse(responseCode = "202", description = "Product updated"),
-    @ApiResponse(responseCode = "400", description = "Validation error"),
-    @ApiResponse(responseCode = "404", description = "Product not found")
+    @ApiResponse(
+        responseCode = "202",
+        description = "Product updated",
+        content = @Content(schema = @Schema(implementation = ProductResponse.class))),
+    @ApiResponse(
+        responseCode = "400",
+        description = "Validation error",
+        content =
+            @Content(
+                schema =
+                    @Schema(implementation = cz.mendelu.ea.utils.response.ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "404",
+        description = "Product not found",
+        content =
+            @Content(
+                schema =
+                    @Schema(implementation = cz.mendelu.ea.utils.response.ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "429",
+        description = "Rate limit exceeded",
+        content =
+            @Content(
+                schema =
+                    @Schema(implementation = cz.mendelu.ea.utils.response.ErrorResponse.class)))
   })
+  @io.swagger.v3.oas.annotations.parameters.RequestBody(
+      description = "Product update payload",
+      required = true,
+      content = @Content(schema = @Schema(implementation = ProductRequest.class)))
   public ObjectResponse<ProductResponse> updateProduct(
       @PathVariable String id,
       @RequestBody @Valid ProductRequest request,
@@ -121,7 +195,20 @@ public class ProductController {
   @Operation(summary = "Delete product")
   @ApiResponses({
     @ApiResponse(responseCode = "204", description = "Product deleted"),
-    @ApiResponse(responseCode = "404", description = "Product not found")
+    @ApiResponse(
+        responseCode = "404",
+        description = "Product not found",
+        content =
+            @Content(
+                schema =
+                    @Schema(implementation = cz.mendelu.ea.utils.response.ErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "429",
+        description = "Rate limit exceeded",
+        content =
+            @Content(
+                schema =
+                    @Schema(implementation = cz.mendelu.ea.utils.response.ErrorResponse.class)))
   })
   public void deleteProduct(@PathVariable String id, @AuthenticationPrincipal Jwt jwt) {
     Bucket bucket = rateLimitingService.resolveBucket(jwt);

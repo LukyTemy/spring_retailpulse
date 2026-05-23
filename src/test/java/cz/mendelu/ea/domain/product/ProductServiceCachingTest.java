@@ -50,8 +50,8 @@ class ProductServiceCachingTest {
     Product product = product("P1", "Electronics");
     when(repository.findAll()).thenReturn(List.of(product));
 
-    List<Product> firstResult = service.getProducts(1, null, "productId", "asc");
-    List<Product> secondResult = service.getProducts(1, null, "productId", "asc");
+    List<Product> firstResult = service.getProducts(1, null, "productId", "asc").items;
+    List<Product> secondResult = service.getProducts(1, null, "productId", "asc").items;
 
     assertThat(firstResult).containsExactly(product);
     assertThat(secondResult).containsExactly(product);
@@ -79,7 +79,7 @@ class ProductServiceCachingTest {
 
     service.getProducts(1, null, "productId", "asc");
     service.createProduct(product("P3", "Books"));
-    List<Product> result = service.getProducts(1, null, "productId", "asc");
+    List<Product> result = service.getProducts(1, null, "productId", "asc").items;
 
     assertThat(result).containsExactly(secondProduct);
     verify(repository, times(2)).findAll();
@@ -109,7 +109,7 @@ class ProductServiceCachingTest {
 
     service.getProducts(1, null, "productId", "asc");
     service.deleteProduct("P1");
-    List<Product> result = service.getProducts(1, null, "productId", "asc");
+    List<Product> result = service.getProducts(1, null, "productId", "asc").items;
 
     assertThat(result).containsExactly(secondProduct);
     verify(repository, times(2)).findAll();

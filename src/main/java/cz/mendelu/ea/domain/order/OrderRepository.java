@@ -13,9 +13,11 @@ public interface OrderRepository extends CrudRepository<Order, String> {
   Iterable<Order> findAll();
 
   @Query(
-      "select o from Order o "
+      "select distinct o from Order o "
           + "join fetch o.customer "
           + "join fetch o.product "
+          + "left join fetch o.orderItems "
+          + "left join fetch o.shippingDetail "
           + "where o.orderId = :id")
   Optional<Order> findDetailedById(String id);
 

@@ -66,6 +66,9 @@
             v-for="item in virtualOrders"
             :key="item.data.orderId"
             @click="goToDetail(item.data.orderId)"
+            @keyup.enter="goToDetail(item.data.orderId)"
+            role="button"
+            tabindex="0"
             class="grid items-center hover:bg-surface-soft/50 transition-colors text-[14px] cursor-pointer"
             :class="isAdmin ? 'grid-cols-[1.5fr_1.5fr_1fr_1fr_1.5fr_1.5fr]' : 'grid-cols-[1.5fr_1.5fr_1fr_1fr_1.5fr]'"
           >
@@ -135,6 +138,7 @@ import api from '../api'
 import { hasRole } from '../auth'
 import ConfirmModal from '../components/ConfirmModal.vue'
 import SortArrows from '../components/SortArrows.vue'
+import { useToast } from '../toast'
 
 const router = useRouter()
 const orders = ref([])
@@ -147,6 +151,7 @@ const direction = ref('asc')
 
 const isAdmin = computed(() => hasRole('SUPERADMIN'))
 const hasNextPage = computed(() => orders.value.length === pageSize)
+const { addToast } = useToast()
 
 const { list: virtualOrders, containerProps, wrapperProps } = useVirtualList(
   orders,
@@ -235,6 +240,11 @@ const handleConfirm = async () => {
       await api.put(`/orders/${modalState.activeId}/cancel`)
     }
     await fetchOrders()
+    if (modalState.type === 'return') {
+      addToast('Order marked as returned.', 'success')
+    } else {
+      addToast('Order cancelled successfully.', 'success')
+    }
   } catch (err) {
   } finally {
     modalState.isOpen = false

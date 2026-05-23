@@ -34,7 +34,7 @@ class OrderServiceUnitTest {
   void getOrdersReturnsRequestedPage() {
     when(repository.findAll()).thenReturn(orders(12));
 
-    List<Order> result = service.getOrders(2, null, "orderId", "asc");
+    List<Order> result = service.getOrders(2, null, "orderId", "asc").items;
 
     assertThat(result).extracting(Order::getOrderId).containsExactly("O11", "O12");
     assertThat(service.normalizePage(0)).isEqualTo(1);
@@ -52,9 +52,9 @@ class OrderServiceUnitTest {
     Order o2 = order("ORD-2", new Customer("C2", 45, "Male", "East"), null, "Cash", "Yes");
     when(repository.findAll()).thenReturn(List.of(o1, o2));
 
-    List<Order> customerResult = service.getOrders(1, "C1", "orderId", "asc");
-    List<Order> categoryResult = service.getOrders(1, "electro", "orderId", "asc");
-    List<Order> returnedResult = service.getOrders(1, "yes", "orderId", "asc");
+    List<Order> customerResult = service.getOrders(1, "C1", "orderId", "asc").items;
+    List<Order> categoryResult = service.getOrders(1, "electro", "orderId", "asc").items;
+    List<Order> returnedResult = service.getOrders(1, "yes", "orderId", "asc").items;
 
     assertThat(customerResult).containsExactly(o1);
     assertThat(categoryResult).containsExactly(o1);
@@ -75,7 +75,7 @@ class OrderServiceUnitTest {
     o3.setTotalAmount(50.0);
     when(repository.findAll()).thenReturn(List.of(o1, o2, o3));
 
-    List<Order> result = service.getOrders(1, null, "totalAmount", "desc");
+    List<Order> result = service.getOrders(1, null, "totalAmount", "desc").items;
 
     assertThat(result).extracting(Order::getOrderId).containsExactly("O2", "O1", "O3");
     verify(repository).findAll();
@@ -91,7 +91,7 @@ class OrderServiceUnitTest {
     o2.setPaymentMethod("Bank");
     when(repository.findAll()).thenReturn(List.of(o1, o2));
 
-    List<Order> result = service.getOrders(1, null, "paymentMethod", "asc");
+    List<Order> result = service.getOrders(1, null, "paymentMethod", "asc").items;
 
     assertThat(result).extracting(Order::getOrderId).containsExactly("O2", "O1");
     verify(repository).findAll();

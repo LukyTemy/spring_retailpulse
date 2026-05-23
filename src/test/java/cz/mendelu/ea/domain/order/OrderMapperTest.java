@@ -5,10 +5,13 @@ import static org.mockito.Mockito.when;
 
 import cz.mendelu.ea.domain.customer.Customer;
 import cz.mendelu.ea.domain.customer.CustomerRepository;
+import cz.mendelu.ea.domain.orderitem.OrderItemMapper;
 import cz.mendelu.ea.domain.product.Product;
 import cz.mendelu.ea.domain.product.ProductRepository;
+import cz.mendelu.ea.domain.shippingdetail.ShippingDetailMapper;
 import java.time.LocalDate;
 import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
 import org.mockito.Mockito;
@@ -16,6 +19,27 @@ import org.mockito.Mockito;
 class OrderMapperTest {
 
   private final OrderMapper mapper = Mappers.getMapper(OrderMapper.class);
+
+  @BeforeEach
+  void initMappers() {
+    // When MapStruct mappers use componentModel = "spring", the generated mapper
+    // expects injected mapper instances. In tests we obtain the mapper via
+    // Mappers.getMapper(...) so its nested mapper fields may be null. Set them
+    // via reflection to the MapStruct-provided instances so mapping works in tests.
+    try {
+      java.lang.reflect.Field f = mapper.getClass().getDeclaredField("orderItemMapper");
+      f.setAccessible(true);
+      f.set(mapper, Mappers.getMapper(OrderItemMapper.class));
+    } catch (NoSuchFieldException | IllegalAccessException ignored) {
+    }
+
+    try {
+      java.lang.reflect.Field f2 = mapper.getClass().getDeclaredField("shippingDetailMapper");
+      f2.setAccessible(true);
+      f2.set(mapper, Mappers.getMapper(ShippingDetailMapper.class));
+    } catch (NoSuchFieldException | IllegalAccessException ignored) {
+    }
+  }
 
   @Test
   void toEntityMapsRequestAndResolvesReferences() {

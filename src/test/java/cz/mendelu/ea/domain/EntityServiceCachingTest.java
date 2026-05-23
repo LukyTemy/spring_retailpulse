@@ -70,17 +70,17 @@ class EntityServiceCachingTest {
   void customerListAndDetailRequestsAreCached() {
     Customer customer = customer("C1");
     when(customerRepository.findAll()).thenReturn(List.of(customer));
-    when(customerRepository.findById("C1")).thenReturn(Optional.of(customer));
+    when(customerRepository.findDetailedById("C1")).thenReturn(Optional.of(customer));
 
-    assertThat(customerService.getCustomers(1, null, "customerId", "asc"))
+    assertThat(customerService.getCustomers(1, null, "customerId", "asc").items)
         .containsExactly(customer);
-    assertThat(customerService.getCustomers(1, null, "customerId", "asc"))
+    assertThat(customerService.getCustomers(1, null, "customerId", "asc").items)
         .containsExactly(customer);
     assertThat(customerService.getCustomer("C1")).contains(customer);
     assertThat(customerService.getCustomer("C1")).contains(customer);
 
     verify(customerRepository, times(1)).findAll();
-    verify(customerRepository, times(1)).findById("C1");
+    verify(customerRepository, times(1)).findDetailedById("C1");
   }
 
   @Test
@@ -91,7 +91,7 @@ class EntityServiceCachingTest {
 
     customerService.getCustomers(1, null, "customerId", "asc");
     customerService.createCustomer(customer("C3"));
-    assertThat(customerService.getCustomers(1, null, "customerId", "asc"))
+    assertThat(customerService.getCustomers(1, null, "customerId", "asc").items)
         .containsExactly(secondCustomer);
 
     verify(customerRepository, times(2)).findAll();
@@ -103,8 +103,8 @@ class EntityServiceCachingTest {
     when(orderRepository.findAll()).thenReturn(List.of(order));
     when(orderRepository.findDetailedById("O1")).thenReturn(Optional.of(order));
 
-    assertThat(orderService.getOrders(1, null, "orderId", "asc")).containsExactly(order);
-    assertThat(orderService.getOrders(1, null, "orderId", "asc")).containsExactly(order);
+    assertThat(orderService.getOrders(1, null, "orderId", "asc").items).containsExactly(order);
+    assertThat(orderService.getOrders(1, null, "orderId", "asc").items).containsExactly(order);
     assertThat(orderService.getOrder("O1")).contains(order);
     assertThat(orderService.getOrder("O1")).contains(order);
 
@@ -120,7 +120,8 @@ class EntityServiceCachingTest {
 
     orderService.getOrders(1, null, "orderId", "asc");
     orderService.updateOrder("O3", order("OLD"));
-    assertThat(orderService.getOrders(1, null, "orderId", "asc")).containsExactly(secondOrder);
+    assertThat(orderService.getOrders(1, null, "orderId", "asc").items)
+        .containsExactly(secondOrder);
 
     verify(orderRepository, times(2)).findAll();
   }

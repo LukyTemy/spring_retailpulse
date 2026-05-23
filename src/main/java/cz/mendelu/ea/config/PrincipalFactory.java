@@ -16,17 +16,7 @@ public class PrincipalFactory {
     if (jwt == null) {
       return null;
     }
-
-    List<String> roles = List.of();
-
-    Map<String, Object> resourceAccess = jwt.getClaim("resource_access");
-
-    if (resourceAccess != null && resourceAccess.containsKey(clientId)) {
-      Map<String, Object> clientAccess = (Map<String, Object>) resourceAccess.get(clientId);
-      if (clientAccess != null && clientAccess.containsKey("roles")) {
-        roles = (List<String>) clientAccess.get("roles");
-      }
-    }
+    List<String> roles = extractRoles(jwt);
 
     return new Principal(
         jwt.getClaim("preferred_username"),
@@ -34,5 +24,18 @@ public class PrincipalFactory {
         jwt.getClaim("email"),
         roles,
         PricingPlan.forRoles(roles));
+  }
+
+  @SuppressWarnings("unchecked")
+  private List<String> extractRoles(Jwt jwt) {
+    List<String> roles = List.of();
+    Map<String, Object> resourceAccess = jwt.getClaim("resource_access");
+    if (resourceAccess != null && resourceAccess.containsKey(clientId)) {
+      Map<String, Object> clientAccess = (Map<String, Object>) resourceAccess.get(clientId);
+      if (clientAccess != null && clientAccess.containsKey("roles")) {
+        roles = (List<String>) clientAccess.get("roles");
+      }
+    }
+    return roles;
   }
 }

@@ -9,6 +9,16 @@ public final class Pagination {
 
   private Pagination() {}
 
+  public static class PagedResult<T> {
+    public final List<T> items;
+    public final long totalElements;
+
+    public PagedResult(List<T> items, long totalElements) {
+      this.items = items;
+      this.totalElements = totalElements;
+    }
+  }
+
   public static int normalizePage(int page) {
     return Math.max(page, DEFAULT_PAGE);
   }
@@ -17,5 +27,12 @@ public final class Pagination {
     int normalizedPage = normalizePage(page);
     long skip = (long) (normalizedPage - 1) * PAGE_SIZE;
     return items.stream().skip(skip).limit(PAGE_SIZE).toList();
+  }
+
+  public static <T> PagedResult<T> pageWithCount(List<T> items, int page) {
+    int normalizedPage = normalizePage(page);
+    long skip = (long) (normalizedPage - 1) * PAGE_SIZE;
+    List<T> pagedItems = items.stream().skip(skip).limit(PAGE_SIZE).toList();
+    return new PagedResult<>(pagedItems, items.size());
   }
 }

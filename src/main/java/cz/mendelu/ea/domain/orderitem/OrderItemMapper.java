@@ -17,7 +17,7 @@ public interface OrderItemMapper {
 
   @Mapping(target = "orderItemId", ignore = true)
   @Mapping(target = "order", source = "orderId", qualifiedByName = "mapOrder")
-  @Mapping(target = "product", source = "productId", qualifiedByName = "mapProduct")
+  @Mapping(target = "product", source = "productId", qualifiedByName = "mapProductForOrderItem")
   OrderItem toEntity(
       OrderItemRequest request,
       @Context OrderRepository orderRepository,
@@ -25,7 +25,7 @@ public interface OrderItemMapper {
 
   @Mapping(target = "orderItemId", ignore = true)
   @Mapping(target = "order", source = "orderId", qualifiedByName = "mapOrder")
-  @Mapping(target = "product", source = "productId", qualifiedByName = "mapProduct")
+  @Mapping(target = "product", source = "productId", qualifiedByName = "mapProductForOrderItem")
   void updateEntityFromRequest(
       OrderItemRequest request,
       @MappingTarget OrderItem orderItem,
@@ -43,8 +43,9 @@ public interface OrderItemMapper {
     return orderRepository.findById(orderId).orElseThrow(NotFoundException::new);
   }
 
-  @Named("mapProduct")
-  default Product mapProduct(String productId, @Context ProductRepository productRepository) {
+  @Named("mapProductForOrderItem")
+  default Product mapProductForOrderItem(
+      String productId, @Context ProductRepository productRepository) {
     return productRepository.findById(productId).orElseThrow(NotFoundException::new);
   }
 }

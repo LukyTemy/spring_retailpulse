@@ -33,7 +33,7 @@
           <button type="button" @click="$emit('close')" class="h-[48px] px-6 text-muted font-bold hover:text-on-dark transition-colors uppercase text-xs tracking-widest">
             Cancel
           </button>
-          <button type="submit" class="h-[48px] px-8 rounded bg-primary text-background font-black hover:opacity-90 transition-opacity uppercase text-xs tracking-widest shadow-glow">
+          <button type="submit" class="h-[48px] px-8 rounded bg-primary text-black font-black hover:opacity-90 transition-opacity uppercase text-xs tracking-widest shadow-glow">
             Save
           </button>
         </div>

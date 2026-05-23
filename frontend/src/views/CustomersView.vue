@@ -67,6 +67,9 @@
             v-for="item in virtualCustomers"
             :key="item.data.customerId"
             @click="goToDetail(item.data.customerId)"
+            @keyup.enter="goToDetail(item.data.customerId)"
+            role="button"
+            tabindex="0"
             class="grid items-center hover:bg-surface-soft/50 transition-colors text-[14px] cursor-pointer"
             :class="isAdmin ? 'grid-cols-[1.5fr_1.5fr_1fr_1.5fr]' : 'grid-cols-[1.5fr_1.5fr_1fr]'"
           >
@@ -116,7 +119,7 @@
     <ConfirmModal
       :isOpen="isDeleteModalOpen"
       title="Delete Customer"
-      :message="`Are you sure you want to permanently delete customer ${idToDelete}? All associated data will be removed.`"
+      message="Are you sure you want to permanently delete this customer?"
       @cancel="cancelDelete"
       @confirm="executeDelete"
     />
@@ -132,6 +135,7 @@ import { hasRole } from '../auth'
 import CustomerModal from '../components/CustomerModal.vue'
 import ConfirmModal from '../components/ConfirmModal.vue'
 import SortArrows from '../components/SortArrows.vue'
+import { useToast } from '../toast'
 
 const router = useRouter()
 const customers = ref([])
@@ -148,6 +152,7 @@ const direction = ref('asc')
 
 const isAdmin = computed(() => hasRole('SUPERADMIN'))
 const hasNextPage = computed(() => customers.value.length === pageSize)
+const { addToast } = useToast()
 
 const { list: virtualCustomers, containerProps, wrapperProps } = useVirtualList(
   customers,
@@ -226,8 +231,10 @@ const handleSave = async (formData, isEdit) => {
 
     if (isEdit) {
       await api.put(`/customers/${formData.customerId}`, request)
+      addToast('Customer updated successfully.', 'success')
     } else {
-      await api.post(`/customers/${formData.customerId}`, request)
+      await api.post(`/customers`, request)
+      addToast('Customer created successfully.', 'success')
     }
     await fetchCustomers()
   } catch (error) {
@@ -248,6 +255,7 @@ const executeDelete = async () => {
   try {
     await api.delete(`/customers/${idToDelete.value}`)
     await fetchCustomers()
+    addToast('Customer deleted successfully.', 'success')
   } catch (error) {
   } finally {
     cancelDelete()

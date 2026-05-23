@@ -34,18 +34,15 @@ public class OrderService {
   }
 
   @Cacheable(value = "orders", key = "{#page, #search, #sort, #direction}")
-  public List<Order> getOrders(int page, String search, String sort, String direction) {
+  public Pagination.PagedResult<Order> getOrders(
+      int page, String search, String sort, String direction) {
     List<Order> orders =
         getAllOrders().stream()
             .filter(order -> matchesSearch(order, search))
             .sorted(orderComparator(sort, direction))
             .toList();
 
-    return Pagination.page(orders, page);
-  }
-
-  public int normalizePage(int page) {
-    return Pagination.normalizePage(page);
+    return Pagination.pageWithCount(orders, page);
   }
 
   @Cacheable(value = "order", key = "#id")
@@ -99,6 +96,10 @@ public class OrderService {
     repository.deleteById(id);
   }
 
+  public int normalizePage(int page) {
+    return Pagination.normalizePage(page);
+  }
+
   private boolean matchesSearch(Order order, String search) {
     if (search == null || search.isBlank()) {
       return true;
@@ -121,30 +122,31 @@ public class OrderService {
   }
 
   private Comparator<Order> orderComparator(String sort, String direction) {
-    Comparator<String> stringComparator = Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER);
-    Comparator<LocalDate> dateComparator = Comparator.nullsLast(Comparator.naturalOrder());
     Comparator<Order> comparator;
-
     if (SORT_ORDER_DATE.equalsIgnoreCase(sort)) {
       comparator =
-          Comparator.comparing(Order::getOrderDate, dateComparator)
-              .thenComparing(Order::getOrderId, stringComparator);
+          Comparator.comparing(Order::getOrderDate, dateComparator())
+              .thenComparing(Order::getOrderId, stringComparator());
     } else if (SORT_TOTAL_AMOUNT.equalsIgnoreCase(sort)) {
       comparator =
           Comparator.comparingDouble(Order::getTotalAmount)
-              .thenComparing(Order::getOrderId, stringComparator);
+              .thenComparing(Order::getOrderId, stringComparator());
     } else if (SORT_PAYMENT_METHOD.equalsIgnoreCase(sort)) {
       comparator =
-          Comparator.comparing(Order::getPaymentMethod, stringComparator)
-              .thenComparing(Order::getOrderId, stringComparator);
+          Comparator.comparing(Order::getPaymentMethod, stringComparator())
+              .thenComparing(Order::getOrderId, stringComparator());
     } else {
-      comparator = Comparator.comparing(Order::getOrderId, stringComparator);
+      comparator = Comparator.comparing(Order::getOrderId, stringComparator());
     }
 
-    if (DIRECTION_DESC.equalsIgnoreCase(direction)) {
-      return comparator.reversed();
-    }
+    return DIRECTION_DESC.equalsIgnoreCase(direction) ? comparator.reversed() : comparator;
+  }
 
-    return comparator;
+  private Comparator<String> stringComparator() {
+    return Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER);
+  }
+
+  private Comparator<LocalDate> dateComparator() {
+    return Comparator.nullsLast(Comparator.naturalOrder());
   }
 }
