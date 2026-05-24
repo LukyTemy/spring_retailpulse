@@ -2,11 +2,11 @@ package cz.mendelu.ea.domain.order;
 
 import cz.mendelu.ea.utils.exceptions.NotFoundException;
 import cz.mendelu.ea.utils.pagination.Pagination;
+import cz.mendelu.ea.utils.pagination.QueryUtils;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
@@ -19,7 +19,6 @@ public class OrderService {
   private static final String SORT_ORDER_DATE = "orderDate";
   private static final String SORT_TOTAL_AMOUNT = "totalAmount";
   private static final String SORT_PAYMENT_METHOD = "paymentMethod";
-  private static final String DIRECTION_DESC = "desc";
 
   private final OrderRepository repository;
 
@@ -101,24 +100,15 @@ public class OrderService {
   }
 
   private boolean matchesSearch(Order order, String search) {
-    if (search == null || search.isBlank()) {
-      return true;
-    }
-
-    String normalizedSearch = search.trim().toLowerCase(Locale.ROOT);
-    return contains(order.getOrderId(), normalizedSearch)
-        || contains(order.getPaymentMethod(), normalizedSearch)
-        || contains(order.getReturned(), normalizedSearch)
-        || contains(order.getOrderDate(), normalizedSearch)
-        || (order.getCustomer() != null
-            && contains(order.getCustomer().getCustomerId(), normalizedSearch))
-        || (order.getProduct() != null
-            && (contains(order.getProduct().getProductId(), normalizedSearch)
-                || contains(order.getProduct().getCategory(), normalizedSearch)));
-  }
-
-  private boolean contains(Object value, String search) {
-    return value != null && value.toString().toLowerCase(Locale.ROOT).contains(search);
+    return QueryUtils.matchesSearch(
+        search,
+        order.getOrderId(),
+        order.getPaymentMethod(),
+        order.getReturned(),
+        order.getOrderDate(),
+        order.getCustomer() != null ? order.getCustomer().getCustomerId() : null,
+        order.getProduct() != null ? order.getProduct().getProductId() : null,
+        order.getProduct() != null ? order.getProduct().getCategory() : null);
   }
 
   private Comparator<Order> orderComparator(String sort, String direction) {
@@ -139,14 +129,14 @@ public class OrderService {
       comparator = Comparator.comparing(Order::getOrderId, stringComparator());
     }
 
-    return DIRECTION_DESC.equalsIgnoreCase(direction) ? comparator.reversed() : comparator;
+    return QueryUtils.applyDirection(comparator, direction);
   }
 
   private Comparator<String> stringComparator() {
-    return Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER);
+    return QueryUtils.stringComparator();
   }
 
   private Comparator<LocalDate> dateComparator() {
-    return Comparator.nullsLast(Comparator.naturalOrder());
+    return QueryUtils.dateComparator();
   }
 }

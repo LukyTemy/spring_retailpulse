@@ -2,10 +2,10 @@ package cz.mendelu.ea.domain.user;
 
 import cz.mendelu.ea.utils.exceptions.NotFoundException;
 import cz.mendelu.ea.utils.pagination.Pagination;
+import cz.mendelu.ea.utils.pagination.QueryUtils;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
@@ -17,7 +17,6 @@ public class UserService {
   private static final String SORT_USERNAME = "username";
   private static final String SORT_EMAIL = "email";
   private static final String SORT_ROLE = "role";
-  private static final String DIRECTION_DESC = "desc";
 
   private final UserRepository repository;
 
@@ -75,20 +74,13 @@ public class UserService {
   }
 
   private boolean matchesSearch(User user, String search) {
-    if (search == null || search.isBlank()) {
-      return true;
-    }
-
-    String normalizedSearch = search.trim().toLowerCase(Locale.ROOT);
-    return contains(user.getId(), normalizedSearch)
-        || contains(user.getUsername(), normalizedSearch)
-        || contains(user.getEmail(), normalizedSearch)
-        || contains(user.getRole(), normalizedSearch)
-        || contains(user.getKeycloakId(), normalizedSearch);
-  }
-
-  private boolean contains(Object value, String search) {
-    return value != null && value.toString().toLowerCase(Locale.ROOT).contains(search);
+    return QueryUtils.matchesSearch(
+        search,
+        user.getId(),
+        user.getUsername(),
+        user.getEmail(),
+        user.getRole(),
+        user.getKeycloakId());
   }
 
   private Comparator<User> userComparator(String sort, String direction) {
@@ -109,14 +101,14 @@ public class UserService {
       comparator = Comparator.comparing(User::getId, longComparator());
     }
 
-    return DIRECTION_DESC.equalsIgnoreCase(direction) ? comparator.reversed() : comparator;
+    return QueryUtils.applyDirection(comparator, direction);
   }
 
   private Comparator<String> stringComparator() {
-    return Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER);
+    return QueryUtils.stringComparator();
   }
 
   private Comparator<Long> longComparator() {
-    return Comparator.nullsLast(Comparator.naturalOrder());
+    return QueryUtils.longComparator();
   }
 }

@@ -2,10 +2,10 @@ package cz.mendelu.ea.domain.shippingdetail;
 
 import cz.mendelu.ea.utils.exceptions.NotFoundException;
 import cz.mendelu.ea.utils.pagination.Pagination;
+import cz.mendelu.ea.utils.pagination.QueryUtils;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
@@ -17,7 +17,6 @@ public class ShippingDetailService {
   private static final String SORT_DELIVERY_TIME = "deliveryTimeDays";
   private static final String SORT_SHIPPING_COST = "shippingCost";
   private static final String SORT_RETURNED = "returned";
-  private static final String DIRECTION_DESC = "desc";
 
   private final ShippingDetailRepository repository;
 
@@ -81,20 +80,12 @@ public class ShippingDetailService {
   }
 
   private boolean matchesSearch(ShippingDetail shippingDetail, String search) {
-    if (search == null || search.isBlank()) {
-      return true;
-    }
-
-    String normalizedSearch = search.trim().toLowerCase(Locale.ROOT);
-    return contains(shippingDetail.getShippingDetailId(), normalizedSearch)
-        || contains(shippingDetail.getReturned(), normalizedSearch)
-        || contains(shippingDetail.getDeliveryTimeDays(), normalizedSearch)
-        || (shippingDetail.getOrder() != null
-            && contains(shippingDetail.getOrder().getOrderId(), normalizedSearch));
-  }
-
-  private boolean contains(Object value, String search) {
-    return value != null && value.toString().toLowerCase(Locale.ROOT).contains(search);
+    return QueryUtils.matchesSearch(
+        search,
+        shippingDetail.getShippingDetailId(),
+        shippingDetail.getReturned(),
+        shippingDetail.getDeliveryTimeDays(),
+        shippingDetail.getOrder() != null ? shippingDetail.getOrder().getOrderId() : null);
   }
 
   private Comparator<ShippingDetail> shippingDetailComparator(String sort, String direction) {
@@ -115,22 +106,22 @@ public class ShippingDetailService {
       comparator = Comparator.comparing(ShippingDetail::getShippingDetailId, longComparator());
     }
 
-    return DIRECTION_DESC.equalsIgnoreCase(direction) ? comparator.reversed() : comparator;
+    return QueryUtils.applyDirection(comparator, direction);
   }
 
   private Comparator<String> stringComparator() {
-    return Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER);
+    return QueryUtils.stringComparator();
   }
 
   private Comparator<Long> longComparator() {
-    return Comparator.nullsLast(Comparator.naturalOrder());
+    return QueryUtils.longComparator();
   }
 
   private Comparator<Integer> intComparator() {
-    return Comparator.nullsLast(Comparator.naturalOrder());
+    return QueryUtils.intComparator();
   }
 
   private Comparator<Double> doubleComparator() {
-    return Comparator.nullsLast(Comparator.naturalOrder());
+    return QueryUtils.doubleComparator();
   }
 }

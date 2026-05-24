@@ -2,10 +2,10 @@ package cz.mendelu.ea.domain.orderitem;
 
 import cz.mendelu.ea.utils.exceptions.NotFoundException;
 import cz.mendelu.ea.utils.pagination.Pagination;
+import cz.mendelu.ea.utils.pagination.QueryUtils;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
@@ -16,7 +16,6 @@ public class OrderItemService {
 
   private static final String SORT_QUANTITY = "quantity";
   private static final String SORT_TOTAL_AMOUNT = "totalAmount";
-  private static final String DIRECTION_DESC = "desc";
 
   private final OrderItemRepository repository;
 
@@ -74,22 +73,13 @@ public class OrderItemService {
   }
 
   private boolean matchesSearch(OrderItem orderItem, String search) {
-    if (search == null || search.isBlank()) {
-      return true;
-    }
-
-    String normalizedSearch = search.trim().toLowerCase(Locale.ROOT);
-    return contains(orderItem.getOrderItemId(), normalizedSearch)
-        || contains(orderItem.getQuantity(), normalizedSearch)
-        || (orderItem.getOrder() != null
-            && contains(orderItem.getOrder().getOrderId(), normalizedSearch))
-        || (orderItem.getProduct() != null
-            && (contains(orderItem.getProduct().getProductId(), normalizedSearch)
-                || contains(orderItem.getProduct().getCategory(), normalizedSearch)));
-  }
-
-  private boolean contains(Object value, String search) {
-    return value != null && value.toString().toLowerCase(Locale.ROOT).contains(search);
+    return QueryUtils.matchesSearch(
+        search,
+        orderItem.getOrderItemId(),
+        orderItem.getQuantity(),
+        orderItem.getOrder() != null ? orderItem.getOrder().getOrderId() : null,
+        orderItem.getProduct() != null ? orderItem.getProduct().getProductId() : null,
+        orderItem.getProduct() != null ? orderItem.getProduct().getCategory() : null);
   }
 
   private Comparator<OrderItem> orderItemComparator(String sort, String direction) {
@@ -106,18 +96,18 @@ public class OrderItemService {
       comparator = Comparator.comparing(OrderItem::getOrderItemId, longComparator());
     }
 
-    return DIRECTION_DESC.equalsIgnoreCase(direction) ? comparator.reversed() : comparator;
+    return QueryUtils.applyDirection(comparator, direction);
   }
 
   private Comparator<Integer> intComparator() {
-    return Comparator.nullsLast(Comparator.naturalOrder());
+    return QueryUtils.intComparator();
   }
 
   private Comparator<Long> longComparator() {
-    return Comparator.nullsLast(Comparator.naturalOrder());
+    return QueryUtils.longComparator();
   }
 
   private Comparator<Double> doubleComparator() {
-    return Comparator.nullsLast(Comparator.naturalOrder());
+    return QueryUtils.doubleComparator();
   }
 }

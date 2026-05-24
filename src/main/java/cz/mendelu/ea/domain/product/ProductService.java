@@ -2,10 +2,10 @@ package cz.mendelu.ea.domain.product;
 
 import cz.mendelu.ea.utils.exceptions.NotFoundException;
 import cz.mendelu.ea.utils.pagination.Pagination;
+import cz.mendelu.ea.utils.pagination.QueryUtils;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
@@ -16,7 +16,6 @@ import org.springframework.transaction.annotation.Transactional;
 public class ProductService {
 
   private static final String SORT_CATEGORY = "category";
-  private static final String DIRECTION_DESC = "desc";
 
   private final ProductRepository repository;
 
@@ -80,21 +79,11 @@ public class ProductService {
   }
 
   private boolean matchesSearch(Product product, String search) {
-    if (search == null || search.isBlank()) {
-      return true;
-    }
-
-    String normalizedSearch = search.trim().toLowerCase(Locale.ROOT);
-    return contains(product.getProductId(), normalizedSearch)
-        || contains(product.getCategory(), normalizedSearch);
-  }
-
-  private boolean contains(String value, String search) {
-    return value != null && value.toLowerCase(Locale.ROOT).contains(search);
+    return QueryUtils.matchesSearch(search, product.getProductId(), product.getCategory());
   }
 
   private Comparator<Product> productComparator(String sort, String direction) {
-    Comparator<String> stringComparator = Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER);
+    Comparator<String> stringComparator = QueryUtils.stringComparator();
     Comparator<Product> comparator;
 
     if (SORT_CATEGORY.equalsIgnoreCase(sort)) {
@@ -105,10 +94,6 @@ public class ProductService {
       comparator = Comparator.comparing(Product::getProductId, stringComparator);
     }
 
-    if (DIRECTION_DESC.equalsIgnoreCase(direction)) {
-      return comparator.reversed();
-    }
-
-    return comparator;
+    return QueryUtils.applyDirection(comparator, direction);
   }
 }
